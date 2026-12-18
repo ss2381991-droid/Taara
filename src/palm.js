@@ -1,7 +1,7 @@
 // ---------- Palm reading: photo from camera or gallery, AI traces each line, overlay + detailed reading ----------
 Object.assign(STR.en,{navPalm:'Palm reading'});Object.assign(STR.hi,{navPalm:'हस्तरेखा'});
 let visionComplete=null;
-const PALM={hand:store.get('taara:hand')||'right',img:null,res:null,sel:null,busy:false,err:''};
+const PALM={hand:store.get('taara:hand')||'right',img:null,res:null,sel:null,busy:false,err:'',ans:store.get('taara:palmans')||{},show:false,qa:[],qbusy:false,qerr:'',qtext:'',aiFilled:false};
 const PL_LINES=[
  {id:'life',c:'#e8590c',n:['Life line','जीवन रेखा'],w:['Vitality, energy and the big changes in life. Its length does not show how long a person lives.','जीवन शक्ति, ऊर्जा और जीवन के बड़े बदलाव। इसकी लंबाई उम्र नहीं बताती।']},
  {id:'head',c:'#1c7ed6',n:['Head line','मस्तिष्क रेखा'],w:['Way of thinking: logic, imagination, focus and how you learn.','सोचने का ढंग: तर्क, कल्पना, एकाग्रता और सीखने का तरीका।']},
@@ -40,18 +40,30 @@ function palmDraw(cv,P,sel){
    if(!lab)lab=q[Math.floor(q.length/2)]}
   if(lab){g.beginPath();g.arc(lab[0],lab[1],10,0,7);g.fillStyle=l.c;g.fill();g.lineWidth=2;g.strokeStyle='#fff';g.stroke();g.fillStyle='#fff';g.font='bold 12px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(n),lab[0],lab[1]+.5)}
   g.globalAlpha=1}}
+
+function palmFeatList(){let s='';for(const l of PL_LINES){s+=l.id+': '+PR[l.id].q.map(q=>q.id+'='+q.o.map(o=>o.id).join('|')).join('; ')+'\n'}return s}
 function palmPrompt(){
  const lang=LNAME[UL]||'English';
- const sys=`You are a careful, kind palmistry (hasta samudrika) reader inside a Vedic astrology app. You are shown a photo of a palm. Reply with ONLY one JSON object, no other text, no code fences. Write every text field in ${lang}. Keep the "id" values and enum values exactly as given in English.
+ return `You are a careful, kind palmistry (hasta samudrika) reader inside a Vedic astrology app. You are shown a photo of a palm. Reply with ONLY one JSON object, no other text, no code fences. Write every text field in ${lang}. Keep the "id" values and enum values exactly as given in English.
 Schema:
 {"photo":{"ok":true|false,"issue":"why the photo cannot be read (not a palm, too dark, blurry, fingers cut off), or empty"},
 "hand_shape":{"type":"earth|air|fire|water","reading":"1-2 sentences"},
-"lines":[{"id":"life|head|heart|fate|sun|mercury|marriage","visible":true|false,"strength":"strong|medium|faint","paths":[[[x,y],...]],"traits":["short phrases such as long, short, deep, faint, curved, straight, broken, chained, forked, island, double"],"reading":"2-4 plain sentences"}],
+"lines":[{"id":"life|head|heart|fate|sun|mercury|marriage","visible":true|false,"strength":"strong|medium|faint","paths":[[[x,y],...]],"f":{"<feature id>":"<option id>"},"traits":["short phrases"],"reading":"2-4 plain sentences"}],
 "mounts":[{"id":"jupiter|saturn|apollo|mercury|venus|luna|mars","prominence":"high|normal|low","reading":"one sentence"}],
 "summary":"3-5 sentences","caution":"one sentence"}
-Rules for paths: x is the fraction of image width from the left (0 to 1), y the fraction of image height from the top (0 to 1). Trace each line that is clearly visible with 6 to 12 points from its start to its end, following the line itself. "marriage" may have several short paths (one per line on the edge of the palm below the little finger); every other line has one path. If a line cannot be seen, set visible false and paths []. Never invent lines that are not in the photo. Include all seven line ids in "lines" and all seven mount ids in "mounts".
-Rules for readings: describe what the line looks like, then what tradition says it suggests, using hedged wording ("traditionally taken to suggest"). Do not predict death or lifespan, diagnose illness, predict pregnancy or specific events, or frighten the person. The length of the life line does not show how long a person lives. Be warm and specific to what is visible.`;
- return sys}
+Rules for paths: x is the fraction of image width from the left (0 to 1), y the fraction of image height from the top (0 to 1). Trace each clearly visible line with 6 to 12 points from start to end, following the line itself. "marriage" may have several short paths; every other line has one path. If a line cannot be seen, set visible false and paths []. Never invent lines that are not in the photo. Include all seven line ids in "lines" and all seven mount ids in "mounts".
+Rules for "f": for each line give the features you can judge from the photo using ONLY these feature=option ids (omit a feature you cannot judge):
+${palmFeatList()}
+Rules for readings: describe what the line looks like, then what tradition says it suggests, using hedged wording ("traditionally taken to suggest"). Do not predict death or lifespan, diagnose illness, predict pregnancy or specific events, or frighten the person. The length of the life line does not show how long a person lives. Be warm and specific to what is visible.`}
+function palmErrMsg(e){const m=String(e&&e.message||e);
+ return m==='nokey'||m==='novision'?B('This part needs the AI. Add your Anthropic key in the AI section of My Kundli, then try again. The guided reading above works without a key.','यह भाग AI से चलता है। My Kundli के AI भाग में अपनी Anthropic कुंजी जोड़ें, फिर दोबारा कोशिश करें। ऊपर का गाइडेड पठन बिना कुंजी के चलता है।'):m.startsWith('http')?B('The AI service refused the request ('+m+'). Check your key and try again.','AI सेवा ने अनुरोध अस्वीकार किया ('+m+')। कुंजी जाँचकर फिर कोशिश करें।'):B('That could not be completed. Try again, or use a clearer photo.','यह पूरा नहीं हो सका। दोबारा कोशिश करें या साफ़ फ़ोटो लें।')}
+function palmPrefill(res){const a=PALM.ans;
+ for(const r of res.lines||[]){if(!PR[r.id])continue;
+  if(r.f&&typeof r.f==='object')for(const [k,v] of Object.entries(r.f)){if(palmOpt(r.id,k,v))a[r.id+'.'+k]=v}
+  if(r.visible===false){const k=r.id==='marriage'?'count':'pres',v=r.id==='marriage'?'none':'absent';if(palmOpt(r.id,k,v))a[r.id+'.'+k]=v}}
+ if(res.hand_shape&&PR_HAND.o.some(o=>o.id===res.hand_shape.type))a.hand=res.hand_shape.type;
+ for(const m of res.mounts||[])if(PR_MOUNT[m.id]&&['high','normal','low'].includes(m.prominence))a['m.'+m.id]=m.prominence;
+ store.set('taara:palmans',a);PALM.aiFilled=true;PALM.show=true}
 async function palmRun(){
  if(!PALM.img||PALM.busy)return;
  PALM.busy=true;PALM.err='';PALM.res=null;paintPalm();
@@ -59,13 +71,65 @@ async function palmRun(){
   if(!visionComplete)throw new Error('novision');
   if(typeof hasKeyNow==='function'&&!hasKeyNow())throw new Error('nokey');
   const data=PALM.img.url.split(',')[1];
-  const txt=await visionComplete(palmPrompt(),[{type:'image',source:{type:'base64',media_type:'image/jpeg',data}},{type:'text',text:`This is the ${PALM.hand==='left'?'left':'right'} hand${PALM.hand==='right'?' (the dominant hand for most people)':''}. Read the palm.`}]);
+  const txt=await visionComplete(palmPrompt(),[{type:'image',source:{type:'base64',media_type:'image/jpeg',data}},{type:'text',text:`This is the ${PALM.hand==='left'?'left':'right'} hand. Read the palm.`}]);
   const a=txt.indexOf('{'),b=txt.lastIndexOf('}');const res=JSON.parse(txt.slice(a,b+1));
   if(!res||!res.photo)throw new Error('shape');
   if(res.photo.ok===false){PALM.err=B('This photo could not be read: ','इस फ़ोटो को पढ़ा नहीं जा सका: ')+(res.photo.issue||'');PALM.busy=false;paintPalm();return}
-  PALM.res=res;PALM.sel=null}
- catch(e){const m=String(e&&e.message);PALM.err=m==='nokey'||m==='novision'?B('Reading a photo needs the AI. Add your Anthropic key in the AI section of My Kundli, then try again.','फ़ोटो पढ़ने के लिए AI चाहिए। My Kundli के AI भाग में अपनी Anthropic कुंजी जोड़ें, फिर दोबारा कोशिश करें।'):m.startsWith('http')?B('The AI service refused the request ('+m+'). Check your key and try again.','AI सेवा ने अनुरोध अस्वीकार किया ('+m+')। कुंजी जाँचकर फिर कोशिश करें।'):B('The reading could not be completed. Try a clearer photo or try again.','पढ़ना पूरा नहीं हो सका। साफ़ फ़ोटो से या दोबारा कोशिश करें।')}
+  PALM.res=res;PALM.sel=null;palmPrefill(res)}
+ catch(e){PALM.err=palmErrMsg(e)}
  PALM.busy=false;paintPalm()}
+// ----- guided reading (no AI) -----
+function palmQuestion(host,key,q,ix){
+ const row=el('div',null,'palmq');row.append(el('b',q.t[ix]));const g=el('div',null,'row');
+ q.o.forEach(o=>{const b=button(o.l[ix],()=>{if(PALM.ans[key]===o.id)delete PALM.ans[key];else PALM.ans[key]=o.id;store.set('taara:palmans',PALM.ans);[...g.children].forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.o===PALM.ans[key])))},PALM.ans[key]===o.id);b.dataset.o=o.id;g.append(b)});
+ row.append(g);host.append(row)}
+const PR_PRESENT_Q={fate:'pres',sun:'pres',mercury:'pres',marriage:'count'};
+function palmRead(host){
+ const ix=LANG==='hi'?1:0,a=PALM.ans;host.textContent='';
+ if(!Object.keys(a).some(k=>a[k])){host.append(el('p',B('Pick a few answers above first, then press Read my palm.','पहले ऊपर कुछ जवाब चुनें, फिर "मेरी हथेली पढ़ें" दबाएँ।'),'note'));return}
+ host.append(el('h3',B('Your reading','आपका पठन')));
+ if(PALM.aiFilled)host.append(el('p',B('Some answers were filled in by the AI from your photo. Compare them with your own palm and change anything that looks wrong, then press the button again.','कुछ जवाब AI ने आपकी फ़ोटो से भरे हैं। उन्हें अपनी हथेली से मिलाएँ, कुछ ग़लत लगे तो बदलें और बटन फिर दबाएँ।'),'muted'));
+ host.append(el('h3',B('Overall picture','कुल तस्वीर'),'gap'));
+ const ho=a.hand&&PR_HAND.o.find(o=>o.id===a.hand);if(ho)host.append(el('p',ho.x[ix]));
+ const cb=palmCombine(a);for(const c of cb)host.append(el('p',c[ix]));
+ if(!ho&&!cb.length)host.append(el('p',B('Answer more questions about two or more lines to see how they work together.','दो या ज़्यादा रेखाओं के बारे में और जवाब चुनें, तब पता चलेगा कि वे साथ में क्या बताती हैं।'),'muted'));
+ host.append(el('h3',B('Line by line','रेखा दर रेखा'),'gap'));
+ PL_LINES.forEach((l,i)=>{const ln=PR[l.id],d=el('details');d.open=true;
+  const sm=document.createElement('summary'),dot=document.createElement('i');dot.className='palmdot';dot.style.background=l.c;sm.append(dot,document.createTextNode(`${i+1}. ${l.n[ix]}`));d.append(sm);
+  d.append(el('p',B('What it shows: ','यह क्या दिखाती है: ')+l.w[ix],'muted'));
+  const pk=PR_PRESENT_Q[l.id],pv=pk&&a[l.id+'.'+pk],absent=pv==='absent'||pv==='none';
+  let n=0;
+  for(const q of ln.q){const v=a[l.id+'.'+q.id];if(!v)continue;if(absent&&q.id!==pk)continue;const o=q.o.find(x=>x.id===v);if(!o)continue;n++;
+   const p=el('p'),bb=document.createElement('b');bb.textContent=q.t[ix]+' '+o.l[ix]+': ';p.append(bb,document.createTextNode(o.x[ix]));d.append(p)}
+  if(!n)d.append(el('p',B('No answers for this line yet. Answer its questions above to read it.','इस रेखा के जवाब अभी नहीं चुने। इसे पढ़ने के लिए ऊपर इसके सवाल चुनें।'),'muted'));
+  else d.append(el('p',B('To reflect on: ','सोचने के लिए: ')+ln.refl[ix],'note'));
+  host.append(d)});
+ const ms=Object.keys(PR_MOUNT).filter(k=>a['m.'+k]==='high'||a['m.'+k]==='low');
+ if(ms.length){host.append(el('h3',B('Mounts of the palm','हथेली के पर्वत'),'gap'));for(const k of ms){const t=PR_MOUNT[k][a['m.'+k]][ix],p=el('p'),bb=document.createElement('b');bb.textContent=PL_MOUNTS[k][ix]+' · '+(a['m.'+k]==='high'?B('high','उभरा'):B('low','दबा'))+': ';p.append(bb,document.createTextNode(t));host.append(p)}}
+ host.append(el('p',B('Palmistry is a traditional art with no scientific support for predicting events, health or lifespan. Treat this reading as a mirror for reflection, and speak to a doctor or trusted adviser for real decisions.','हस्तरेखा एक पारंपरिक कला है; घटनाओं, स्वास्थ्य या उम्र की भविष्यवाणी का कोई वैज्ञानिक आधार नहीं है। इस पठन को सोचने का दर्पण मानें और असली फ़ैसलों के लिए डॉक्टर या भरोसेमंद सलाहकार से बात करें।'),'note'))}
+// ----- ask the AI -----
+function palmContext(){const a=PALM.ans,out=[];
+ for(const l of PL_LINES){const ln=PR[l.id],bits=[];for(const q of ln.q){const v=a[l.id+'.'+q.id],o=v&&q.o.find(x=>x.id===v);if(o)bits.push(q.t[0]+' '+o.l[0])}if(bits.length)out.push(l.n[0]+': '+bits.join('; '))}
+ if(a.hand){const o=PR_HAND.o.find(x=>x.id===a.hand);if(o)out.push('Hand: '+o.l[0])}
+ const ms=Object.keys(PR_MOUNT).filter(k=>a['m.'+k]==='high'||a['m.'+k]==='low').map(k=>PL_MOUNTS[k][0]+' '+a['m.'+k]);if(ms.length)out.push('Mounts: '+ms.join(', '));
+ if(PALM.res&&PALM.res.summary)out.push('AI photo summary: '+PALM.res.summary);
+ return out.length?'The person described their '+PALM.hand+' palm:\n'+out.join('\n'):'The person has not described their palm yet.'}
+async function palmAsk(q){
+ q=(q||'').trim();if(!q||PALM.qbusy)return;PALM.qbusy=true;PALM.qerr='';paintAsk();
+ try{if(!visionComplete)throw new Error('novision');if(typeof hasKeyNow==='function'&&!hasKeyNow())throw new Error('nokey');
+  const sys=`You are a careful, kind palmistry guide inside a Vedic astrology app. The person has described their palm and now asks a question. Answer in ${LNAME[UL]||'English'}, in plain language, in about 4 to 8 sentences unless they ask for more. Ground the answer in the palm details given and in traditional palmistry, using hedged wording. If a detail they ask about was not described, say so and tell them what to look for. Do not predict death, lifespan, illness, pregnancy or specific events, and do not diagnose: if asked, say gently that palmistry cannot tell this and suggest a professional. Briefly answer related astrology questions if you can; otherwise say it is outside palm reading.`;
+  const txt=await visionComplete(sys,[{type:'text',text:palmContext()+'\n\nQuestion: '+q}]);
+  PALM.qa.push({q,a:String(txt).trim()});PALM.qtext=''}
+ catch(e){PALM.qerr=palmErrMsg(e)}
+ PALM.qbusy=false;paintAsk()}
+function paintAsk(){
+ const h=document.getElementById('palmask');if(!h)return;h.textContent='';
+ const chips=LANG==='hi'?['मेरी हथेली करियर के बारे में क्या कहती है?','मेरी मस्तिष्क और हृदय रेखा साथ में क्या बताती हैं?','मेरी ताक़त क्या हैं?','मुझे किस पर काम करना चाहिए?']:['What does my palm say about my career?','How do my head and heart lines work together?','What are my strengths?','What should I work on?'];
+ const cr=el('div',null,'row');chips.forEach(c=>cr.append(button(c,()=>palmAsk(c))));h.append(cr);
+ const ta=document.createElement('textarea');ta.rows=3;ta.value=PALM.qtext;ta.placeholder=B('Ask anything about your palm…','अपनी हथेली के बारे में कुछ भी पूछें…');ta.setAttribute('aria-label',ta.placeholder);ta.oninput=()=>{PALM.qtext=ta.value};h.append(ta);
+ const r=el('div',null,'row'),go=button(PALM.qbusy?B('Thinking…','सोच रहा है…'):B('Ask AI','AI से पूछें'),()=>palmAsk(ta.value));go.classList.add('primary');go.disabled=PALM.qbusy;r.append(go);h.append(r);
+ if(PALM.qerr){const p=el('p',PALM.qerr,'note');p.setAttribute('role','alert');h.append(p)}
+ for(const x of PALM.qa.slice().reverse()){const d=el('div',null,'palmqa'),p=el('p'),b=document.createElement('b');b.textContent=x.q;p.append(b);d.append(p);x.a.split(/\n\s*\n/).forEach(t=>d.append(el('p',t)));h.append(d)}}
 function palmInit(){
  const nav=document.querySelector('.main-nav'),kv=document.getElementById('kundliview');if(!nav||!kv)return;
  const b=document.createElement('button');b.type='button';b.dataset.view='palmview';b.setAttribute('aria-pressed','false');b.dataset.i='navPalm';nav.append(b);
@@ -74,49 +138,58 @@ palmInit();
 function paintPalm(){
  const v=document.getElementById('palmview');if(!v)return;const ix=LANG==='hi'?1:0;v.textContent='';
  const intro=el('section',null,'card');intro.append(el('h2',B('Palm reading','हस्तरेखा पठन')),
-  el('p',B('Take a photo of your palm or pick one from your gallery. The AI finds each main line, draws it on your photo and explains it in detail. Palmistry is a traditional art, not a science: use it for reflection, not as a prediction of facts.','अपनी हथेली की फ़ोटो लें या गैलरी से चुनें। AI हर मुख्य रेखा ढूँढकर आपकी फ़ोटो पर बनाता है और विस्तार से समझाता है। हस्तरेखा एक पारंपरिक कला है, विज्ञान नहीं: इसे आत्म-चिंतन के लिए देखें, तथ्यों की भविष्यवाणी की तरह नहीं।')));
+  el('p',B('Two ways to read your palm. The guided reading works without any key: look at your palm, pick what you see for each line, and the app explains every line in detail from traditional palmistry rules. Optionally, the AI can read your photo, fill the answers for you, draw the lines on the photo and answer your own questions. Palmistry is a traditional art, not a science: use it for reflection, not as a prediction of facts.','हस्तरेखा पढ़ने के दो तरीक़े हैं। गाइडेड पठन बिना किसी कुंजी के चलता है: अपनी हथेली देखें, हर रेखा के लिए जो दिखे वह चुनें, और ऐप पारंपरिक हस्तरेखा नियमों से हर रेखा को विस्तार से समझाता है। चाहें तो AI आपकी फ़ोटो पढ़कर जवाब भर सकता है, फ़ोटो पर रेखाएँ बना सकता है और आपके सवालों के जवाब दे सकता है। हस्तरेखा एक पारंपरिक कला है, विज्ञान नहीं: इसे आत्म-चिंतन के लिए देखें, तथ्यों की भविष्यवाणी की तरह नहीं।')));
  v.append(intro);
- // 1. photo
- const c1=el('section',null,'card');c1.append(el('h3',B('1. Your palm photo','1. आपकी हथेली की फ़ोटो')));
+ // 1 photo
+ const c1=el('section',null,'card');c1.append(el('h3',B('1. Your palm photo (optional)','1. आपकी हथेली की फ़ोटो (वैकल्पिक)')));
  const hr=el('div',null,'row');
  hr.append(button(B('Right hand','दायाँ हाथ'),()=>{PALM.hand='right';store.set('taara:hand','right');paintPalm()},PALM.hand==='right'),button(B('Left hand','बायाँ हाथ'),()=>{PALM.hand='left';store.set('taara:hand','left');paintPalm()},PALM.hand==='left'));c1.append(hr);
  c1.append(el('p',B('Tradition reads the dominant hand (the one you write with) for your present and future, and the other hand for what you were born with.','परंपरा में प्रमुख हाथ (जिससे आप लिखते हैं) वर्तमान और भविष्य के लिए और दूसरा हाथ जन्मजात बातों के लिए देखा जाता है।'),'muted'));
  c1.append(el('p',B('Tips: open the palm flat with fingers slightly apart, use soft daylight without flash glare, hold the phone straight above and fill the frame with the whole palm.','सुझाव: हथेली सपाट खोलें, उँगलियाँ थोड़ी अलग रखें, फ़्लैश की चमक के बिना हल्की रोशनी लें, फ़ोन सीधा ऊपर रखें और पूरी हथेली फ़्रेम में लाएँ।'),'muted'));
- const mkIn=(cap)=>{const i=document.createElement('input');i.type='file';i.accept='image/*';if(cap)i.setAttribute('capture','environment');i.hidden=true;
+ const mkIn=cap=>{const i=document.createElement('input');i.type='file';i.accept='image/*';if(cap)i.setAttribute('capture','environment');i.hidden=true;
   i.onchange=async()=>{const f=i.files&&i.files[0];if(!f)return;try{PALM.img=await palmPrep(f);PALM.res=null;PALM.err='';PALM.sel=null;paintPalm()}catch(e){PALM.err=B('This file could not be opened as a photo.','यह फ़ाइल फ़ोटो के रूप में नहीं खुल सकी।');paintPalm()}};return i};
  const cam=mkIn(true),gal=mkIn(false);
  const br=el('div',null,'row');br.append(button(B('Take a photo','कैमरे से फ़ोटो लें'),()=>cam.click()),button(B('Choose from gallery','गैलरी से चुनें'),()=>gal.click()),cam,gal);c1.append(br);
  const cvBox=el('div',null,'palmcv');c1.append(cvBox);
  if(PALM.img){const cv=document.createElement('canvas');cv.setAttribute('role','img');cv.setAttribute('aria-label',B('Your palm photo','आपकी हथेली की फ़ोटो'));cvBox.append(cv);requestAnimationFrame(()=>palmDraw(cv,PALM,PALM.sel));
-  const ar=el('div',null,'row');const go=button(PALM.busy?B('Reading your palm…','हथेली पढ़ी जा रही है…'):B('Read my palm','मेरी हथेली पढ़ें'),palmRun);go.classList.add('primary');go.disabled=PALM.busy;ar.append(go);c1.append(ar);
-  c1.append(el('p',B('The photo is sent to Anthropic with your own key to be read. The app does not save it.','फ़ोटो पढ़ने के लिए आपकी अपनी कुंजी से Anthropic को भेजी जाती है। ऐप इसे सहेजता नहीं है।'),'muted'))}
+  c1.append(el('p',B('Use the photo to compare with the questions below, or let the AI read it (needs your Anthropic key). The photo is sent to Anthropic only if you press the AI button, and it is never saved.','नीचे के सवालों से मिलान के लिए फ़ोटो देखें, या AI से पढ़वाएँ (आपकी Anthropic कुंजी चाहिए)। फ़ोटो केवल AI बटन दबाने पर Anthropic को भेजी जाती है और कभी सहेजी नहीं जाती।'),'muted'));
+  const ar=el('div',null,'row');const go=button(PALM.busy?B('AI is reading your palm…','AI हथेली पढ़ रहा है…'):B('Let AI read this photo and fill the answers','AI से यह फ़ोटो पढ़वाएँ और जवाब भरवाएँ'),palmRun);go.disabled=PALM.busy;ar.append(go);c1.append(ar)}
  if(PALM.err){const p=el('p',PALM.err,'note');p.setAttribute('role','alert');c1.append(p)}
  v.append(c1);
- // 2. result
- if(PALM.res){const R=PALM.res,c2=el('section',null,'card');c2.append(el('h3',B('2. Your lines on the photo','2. फ़ोटो पर आपकी रेखाएँ')));
-  c2.append(el('p',B('Tap a line below to highlight it. The lines are traced by the AI, so they can be a little off: use the drawing as a guide, not as a measurement.','नीचे किसी रेखा पर टैप करके उसे उभारें। रेखाएँ AI द्वारा खींची गई हैं, इसलिए थोड़ी हट सकती हैं: चित्र को मार्गदर्शन समझें, नाप नहीं।'),'muted'));
-  const lg=el('div',null,'palmlegend');palmLegend(lg,id=>{PALM.sel=id;paintPalm()},PALM.sel);c2.append(lg);
-  if(R.summary)c2.append(el('h3',B('Overall','कुल मिलाकर'),'gap'),el('p',R.summary));
-  if(R.hand_shape&&R.hand_shape.reading){const ty={earth:['Earth hand','पृथ्वी हाथ'],air:['Air hand','वायु हाथ'],fire:['Fire hand','अग्नि हाथ'],water:['Water hand','जल हाथ']}[R.hand_shape.type];c2.append(el('p',(ty?ty[ix]+': ':'')+R.hand_shape.reading))}
-  v.append(c2);
-  const c3=el('section',null,'card');c3.append(el('h3',B('3. Each line in detail','3. हर रेखा विस्तार से')));
-  PL_LINES.forEach((l,i)=>{const r=(R.lines||[]).find(x=>x.id===l.id)||{};const d=el('details');d.open=PALM.sel===l.id;
-   const sm=document.createElement('summary');const dot=document.createElement('i');dot.className='palmdot';dot.style.background=l.c;sm.append(dot,document.createTextNode(`${i+1}. ${l.n[ix]}`));
-   const st=r.visible===false?B('not clearly visible','साफ़ नहीं दिखती'):({strong:B('strong','गहरी'),medium:B('medium','मध्यम'),faint:B('faint','हल्की')}[r.strength]||'');if(st){const sg=document.createElement('small');sg.textContent=' · '+st;sm.append(sg)}
-   d.append(sm);
-   d.append(el('p',B('What this line shows: ','यह रेखा क्या दिखाती है: ')+l.w[ix],'muted'));
-   if(Array.isArray(r.traits)&&r.traits.length)d.append(el('p',B('In your palm: ','आपकी हथेली में: ')+r.traits.join(', ')));
-   if(r.reading)d.append(el('p',r.reading));
-   d.addEventListener('toggle',()=>{});c3.append(d)});
-  if(Array.isArray(R.mounts)&&R.mounts.length){c3.append(el('h3',B('Mounts of the palm','हथेली के पर्वत'),'gap'));
-   for(const m of R.mounts.filter(m=>PL_MOUNTS[m.id])){const pr={high:B('high','उभरा'),normal:B('normal','सामान्य'),low:B('low','दबा')}[m.prominence]||'';const p=el('p');const bb=document.createElement('b');bb.textContent=PL_MOUNTS[m.id][ix]+(pr?' · '+pr:'');p.append(bb,document.createElement('br'),document.createTextNode(m.reading||''));c3.append(p)}}
-  if(R.caution)c3.append(el('p',R.caution,'note'));
-  c3.append(el('p',B('Palmistry has no scientific support for predicting events, health or lifespan. Treat this as a thoughtful mirror, and speak to a doctor or a trusted adviser for real decisions.','हस्तरेखा में घटनाओं, स्वास्थ्य या उम्र की भविष्यवाणी का कोई वैज्ञानिक आधार नहीं है। इसे सोचने का दर्पण मानें, और असली फ़ैसलों के लिए डॉक्टर या भरोसेमंद सलाहकार से बात करें।'),'note'));
-  v.append(c3)}
+ // 2 describe
+ const c2=el('section',null,'card');c2.append(el('h3',B('2. Describe your lines','2. अपनी रेखाएँ बताएँ')));
+ c2.append(el('p',B('Open each line, find it on your palm using the drawing, and tap what matches. Skip anything you are not sure about: tap again to clear an answer.','हर रेखा खोलें, चित्र की मदद से उसे अपनी हथेली पर ढूँढें और जो मेल खाए उस पर टैप करें। जिस बात का यक़ीन न हो उसे छोड़ दें: जवाब हटाने के लिए फिर टैप करें।'),'muted'));
+ PL_LINES.forEach((l,i)=>{const d=el('details'),sm=document.createElement('summary'),dot=document.createElement('i');dot.className='palmdot';dot.style.background=l.c;sm.append(dot,document.createTextNode(`${i+1}. ${l.n[ix]}`));d.append(sm);
+  const mini=el('div',null,'palmmini');mini.innerHTML=palmDiagram(l.id);d.append(mini);
+  d.append(el('p',B('Where to find it: ','कहाँ मिलेगी: ')+PR[l.id].find[ix],'muted'));
+  for(const q of PR[l.id].q)palmQuestion(d,l.id+'.'+q.id,q,ix);
+  c2.append(d)});
+ const dh=el('details'),sh=document.createElement('summary');sh.textContent=B('Hand shape and mounts','हाथ का आकार और पर्वत');dh.append(sh);
+ palmQuestion(dh,'hand',PR_HAND,ix);
+ dh.append(el('p',B('Mounts are the soft pads of the palm. Tap High if the pad looks full and raised, Low if it looks flat or hollow.','पर्वत हथेली के मुलायम उभार हैं। उभार भरा और ऊँचा दिखे तो "उभरा", सपाट या धँसा दिखे तो "दबा" चुनें।'),'muted'));
+ for(const k of Object.keys(PR_MOUNT))palmQuestion(dh,'m.'+k,{t:PL_MOUNTS[k],o:[{id:'high',l:['High','उभरा']},{id:'normal',l:['Normal','सामान्य']},{id:'low',l:['Low','दबा']}]},ix);
+ c2.append(dh);
+ const ar=el('div',null,'row'),rd=button(B('Read my palm','मेरी हथेली पढ़ें'),()=>{PALM.show=true;palmRead(rh);rh.scrollIntoView({behavior:'smooth',block:'start'})});rd.classList.add('primary');
+ ar.append(rd,button(B('Clear answers','जवाब हटाएँ'),()=>{PALM.ans={};PALM.aiFilled=false;PALM.show=false;store.set('taara:palmans',{});paintPalm()}));c2.append(ar);
+ v.append(c2);
+ const rs=el('section',null,'card'),rh=el('div');rh.id='palmread';rs.append(rh);rs.hidden=!PALM.show;v.append(rs);
+ if(PALM.show)palmRead(rh);
+ rd.addEventListener('click',()=>{rs.hidden=false});
+ // AI photo reading
+ if(PALM.res){const R=PALM.res,c3=el('section',null,'card');c3.append(el('h3',B('The AI\'s view of your photo','आपकी फ़ोटो पर AI की राय')));
+  c3.append(el('p',B('Tap a line to highlight it on your photo. The lines are traced by the AI, so they can be a little off: use the drawing as a guide, not as a measurement.','किसी रेखा पर टैप करके उसे फ़ोटो पर उभारें। रेखाएँ AI ने खींची हैं, इसलिए थोड़ी हट सकती हैं: चित्र को मार्गदर्शन समझें, नाप नहीं।'),'muted'));
+  const lg=el('div',null,'palmlegend');palmLegend(lg,id=>{PALM.sel=id;paintPalm()},PALM.sel);c3.append(lg);
+  if(R.summary)c3.append(el('p',R.summary));
+  PL_LINES.forEach((l,i)=>{const r=(R.lines||[]).find(x=>x.id===l.id);if(!r||!r.reading)return;const d=el('details');d.open=PALM.sel===l.id;const sm=document.createElement('summary'),dot=document.createElement('i');dot.className='palmdot';dot.style.background=l.c;sm.append(dot,document.createTextNode(`${i+1}. ${l.n[ix]}`));d.append(sm);
+   if(Array.isArray(r.traits)&&r.traits.length)d.append(el('p',B('In your photo: ','आपकी फ़ोटो में: ')+r.traits.join(', ')));d.append(el('p',r.reading));c3.append(d)});
+  if(R.caution)c3.append(el('p',R.caution,'note'));v.append(c3)}
+ // ask AI
+ const c4=el('section',null,'card');c4.append(el('h3',B('Ask the AI about your palm','अपनी हथेली के बारे में AI से पूछें')),el('p',B('Optional. The AI uses the answers you chose above (and its photo reading, if you ran it). Needs your Anthropic key.','वैकल्पिक। AI आपके ऊपर चुने जवाब (और चलाया हो तो फ़ोटो पठन) इस्तेमाल करता है। आपकी Anthropic कुंजी चाहिए।'),'muted'));
+ const ah=el('div');ah.id='palmask';c4.append(ah);v.append(c4);paintAsk();
  // guide
- const c4=el('section',null,'card');c4.append(el('h3',B('Where each line sits and what it shows','हर रेखा कहाँ होती है और क्या दिखाती है')));
+ const c5=el('section',null,'card');c5.append(el('h3',B('Where each line sits and what it shows','हर रेखा कहाँ होती है और क्या दिखाती है')));
  const dg=el('div',null,'palmdiag');dg.innerHTML=palmDiagram(PALM.gsel||null);
- dg.onclick=e=>{const t=e.target.closest('[data-id]');if(t){PALM.gsel=PALM.gsel===t.dataset.id?null:t.dataset.id;paintPalm()}};c4.append(dg);
- const lg2=el('div',null,'palmlegend');palmLegend(lg2,id=>{PALM.gsel=id;paintPalm()},PALM.gsel||null);c4.append(lg2);
- c4.append(el('p',B('The drawing shows typical positions on a right palm facing you. Your own lines may start, end and curve differently.','चित्र में दाईं हथेली पर रेखाओं की सामान्य जगह दिखाई गई है। आपकी अपनी रेखाएँ अलग जगह से शुरू, खत्म और मुड़ सकती हैं।'),'muted'));
- v.append(c4)}
+ dg.onclick=e=>{const t=e.target.closest('[data-id]');if(t){PALM.gsel=PALM.gsel===t.dataset.id?null:t.dataset.id;paintPalm()}};c5.append(dg);
+ const lg2=el('div',null,'palmlegend');palmLegend(lg2,id=>{PALM.gsel=id;paintPalm()},PALM.gsel||null);c5.append(lg2);
+ c5.append(el('p',B('The drawing shows typical positions on a right palm facing you. Your own lines may start, end and curve differently.','चित्र में दाईं हथेली पर रेखाओं की सामान्य जगह दिखाई गई है। आपकी अपनी रेखाएँ अलग जगह से शुरू, खत्म और मुड़ सकती हैं।'),'muted'));
+ v.append(c5)}

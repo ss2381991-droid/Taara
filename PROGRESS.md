@@ -52,3 +52,9 @@ Plan: new src/jyotish2.js (engine: shadbala, ashtakoota, timing) + src/features3
 - Hooks: visionComplete (PWA fetch with key; artifact via sample, untested with real AI). CSP img-src now allows blob: (needed for local photo preview). SW VERSION 4.5.0.
 - Test: pw8.js en/hi (mock API: no key, 401, unreadable photo, success). Not tested with a real palm photo.
 - Git push: not done yet; no Taara repo exists in the accessible list and gh token is invalid.
+
+## 18 Dec: v4.6.0 Palm reading: guided rules engine (no key needed)
+- src/palmrules.js: built-in palmistry rules (7 lines x features: length, depth, curve, start/end, marks; hand shape; 7 mounts; 8 cross-line combos), detailed EN+HI text. Works offline, no AI.
+- src/palm.js: step 2 "Describe your lines" (tap options, answers saved in taara:palmans, no photo saved) -> "Read my palm" gives overall picture + line-by-line detail + reflection.
+- Optional AI: photo button pre-fills answers + draws overlay (claude-sonnet-5-5 vision, f feature ids validated against rules); "Ask the AI" box with suggestion chips uses chosen answers as context.
+- Test: pw9.js (guided flow, persistence, no-key message, ask, AI prefill). GitHub repo ss2381991-droid/Taara (push works after Claude GitHub App access). Local clone at /home/claude/taara.

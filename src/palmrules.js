@@ -1,0 +1,151 @@
+// ---------- Palm reading rules (works fully offline, no AI). Each option has a short label and a detailed reading, English + Hindi ----------
+const O=(id,le,lh,te,th)=>({id,l:[le,lh],x:[te,th]});
+const Q=(id,te,th,...o)=>({id,t:[te,th],o});
+const PR={
+life:{
+ find:['Starts between the thumb and the index finger and curves around the base of the thumb (the Venus mount) toward the wrist.','अंगूठे और तर्जनी के बीच से शुरू होकर अंगूठे के आधार (शुक्र पर्वत) के चारों ओर मुड़ते हुए कलाई की ओर जाती है।'],
+ refl:['Notice what restores your energy and protect it.','ध्यान दें कि आपकी ऊर्जा किससे लौटती है, और उसे बचाकर रखें।'],
+ q:[
+ Q('len','How long is it?','कितनी लंबी है?',
+  O('long','Long, reaches toward the wrist','लंबी, कलाई की ओर पहुँचती है','A long life line is traditionally read as strong stamina, a steady energy reserve and an ability to recover from setbacks. It does not measure how long you will live.','लंबी जीवन रेखा परंपरा में मज़बूत सहनशक्ति, स्थिर ऊर्जा और झटकों से उबरने की क्षमता का संकेत मानी जाती है। यह नहीं बताती कि आप कितना जिएँगे।'),
+  O('medium','Medium','मध्यम','A medium line suggests balanced energy: you can push hard when needed, but you do best with regular rest and a steady rhythm.','मध्यम रेखा संतुलित ऊर्जा बताती है: ज़रूरत पड़ने पर आप ज़ोर लगा सकते हैं, पर नियमित आराम और स्थिर लय में सबसे अच्छा चलते हैं।'),
+  O('short','Short','छोटी','A short life line is often misunderstood. Palmists read it as someone who relies on personal drive more than physical reserves, or who changes direction early in life. It does not mean a short life.','छोटी जीवन रेखा को अक्सर ग़लत समझा जाता है। हस्तरेखाविद इसे ऐसे व्यक्ति का संकेत मानते हैं जो शारीरिक भंडार से ज़्यादा अपनी इच्छाशक्ति पर चलता है या जीवन में जल्दी दिशा बदलता है। इसका मतलब छोटी उम्र नहीं है।')),
+ Q('dep','How deep and clear?','कितनी गहरी और साफ़?',
+  O('deep','Deep and clear','गहरी और साफ़','A deep, clear line suggests strong vitality and a committed, wholehearted attitude to life.','गहरी, साफ़ रेखा मज़बूत जीवन शक्ति और जीवन के प्रति पूरे मन से जुड़ने वाला स्वभाव बताती है।'),
+  O('medium','Medium','मध्यम','A medium-depth line points to steady, ordinary energy with room to grow when you look after yourself.','मध्यम गहराई की रेखा स्थिर, सामान्य ऊर्जा बताती है, जो अपना ध्यान रखने पर बढ़ सकती है।'),
+  O('faint','Faint or thin','हल्की या पतली','A faint line is traditionally a sensitive, adaptable person whose energy rises and falls with mood and circumstances. Routine and rest matter more for you.','हल्की रेखा परंपरा में संवेदनशील, ढलने वाले स्वभाव की ओर इशारा करती है, जिसकी ऊर्जा मन और हालात के साथ घटती-बढ़ती है। आपके लिए दिनचर्या और आराम ज़्यादा मायने रखते हैं।')),
+ Q('curve','How does it curve?','कैसे मुड़ती है?',
+  O('wide','Wide arc into the palm','हथेली में चौड़ा घेरा','A wide arc is read as warmth, enthusiasm, generosity and a love of people, movement and travel.','चौड़ा घेरा गर्मजोशी, उत्साह, उदारता और लोगों, घूमने-फिरने व सफ़र के प्रति प्रेम माना जाता है।'),
+  O('close','Close around the thumb','अंगूठे के पास सिमटी','A line hugging the thumb suggests a more careful, reserved temperament that conserves energy and prefers familiar routines.','अंगूठे से सटी रेखा अधिक सतर्क, संयमी स्वभाव बताती है जो ऊर्जा बचाकर चलता है और जानी-पहचानी दिनचर्या पसंद करता है।')),
+ Q('mark','Any marks on it?','कोई निशान?',
+  O('clean','None, clean line','कोई नहीं, साफ़','A clean, unbroken line suggests a steady course without sharp turns.','साफ़, अटूट रेखा बिना तीखे मोड़ के स्थिर राह की ओर इशारा करती है।'),
+  O('break','A break or gap','टूटन या अंतराल','A break is traditionally a major change of direction: a move, a new job or a new lifestyle. It is a change, not a danger, and many people have one.','टूटन परंपरा में दिशा के बड़े बदलाव का संकेत है: जगह, नौकरी या जीवनशैली बदलना। यह ख़तरा नहीं, बदलाव है, और कई लोगों में होती है।'),
+  O('chain','Chain-like links','ज़ंजीर जैसी कड़ियाँ','Chain-like links are read as a period of strain, sensitivity or scattered energy that settles as you grow older.','ज़ंजीर जैसी कड़ियाँ तनाव, संवेदनशीलता या बिखरी ऊर्जा के दौर का संकेत मानी जाती हैं, जो उम्र के साथ शांत होता है।'),
+  O('island','An island (small oval)','द्वीप (छोटा अंडाकार)','An island is read as a phase of lower energy or higher stress that asks for rest. It is a reflective prompt and not a medical sign.','द्वीप कम ऊर्जा या अधिक तनाव के दौर का संकेत है जो आराम माँगता है। यह सोचने का इशारा है, चिकित्सा संकेत नहीं।'),
+  O('fork','Fork at the end','अंत में दो शाखाएँ','A fork at the end suggests dividing life between two places or interests, often a later-life move or travel.','अंत में कांटा दो जगहों या दो रुचियों के बीच जीवन बाँटने का संकेत है, अक्सर बाद की उम्र में जगह बदलना या सफ़र।'),
+  O('up','Small branches rising','ऊपर जाती छोटी शाखाएँ','Branches rising upward are read as effort being rewarded and phases of growth or new energy.','ऊपर जाती शाखाएँ मेहनत के फल मिलने और बढ़त या नई ऊर्जा के दौर का संकेत मानी जाती हैं।'),
+  O('down','Small branches falling','नीचे जाती छोटी शाखाएँ','Branches falling downward are read as energy being spent, times of tiredness or of letting go.','नीचे जाती शाखाएँ ऊर्जा ख़र्च होने, थकान या कुछ छोड़ने के दौर का संकेत मानी जाती हैं।'))]},
+head:{
+ find:['Starts near the life line, between the thumb and index finger, and runs across the middle of the palm toward the outer edge.','जीवन रेखा के पास, अंगूठे और तर्जनी के बीच से शुरू होकर हथेली के बीच से बाहरी किनारे की ओर जाती है।'],
+ refl:['Use your thinking style on purpose: pick tasks that suit how your mind works best.','अपने सोचने के ढंग को जानबूझकर इस्तेमाल करें: वे काम चुनें जिनमें आपका दिमाग़ सबसे अच्छा चलता है।'],
+ q:[
+ Q('len','How long is it?','कितनी लंबी है?',
+  O('long','Long, past the ring finger','लंबी, अनामिका के आगे','A long head line suggests thorough, analytical thinking: you plan ahead, weigh details and like to understand before deciding.','लंबी मस्तिष्क रेखा गहरी, विश्लेषणात्मक सोच बताती है: आप आगे की योजना बनाते हैं, बारीकियाँ तौलते हैं और फ़ैसले से पहले समझना पसंद करते हैं।'),
+  O('medium','Medium','मध्यम','A medium line suggests a practical balance of logic and feeling, neither overthinking nor rushing.','मध्यम रेखा तर्क और भावना का व्यावहारिक संतुलन बताती है: न ज़्यादा सोचना, न जल्दबाज़ी।'),
+  O('short','Short','छोटी','A short head line is read as direct, quick decisions and a preference for action over long deliberation. It does not mean lower intelligence.','छोटी रेखा सीधे, तेज़ फ़ैसलों और लंबी बहस की जगह कर गुज़रने की पसंद मानी जाती है। इसका मतलब कम बुद्धि नहीं है।')),
+ Q('slope','Straight or sloping?','सीधी या ढलान वाली?',
+  O('straight','Straight across','सीधी आर-पार','A straight line is read as realistic, logical and detail-minded thinking: you like structure, facts and clear steps.','सीधी रेखा यथार्थवादी, तर्कसंगत और बारीकी पर ध्यान देने वाली सोच मानी जाती है: आपको ढाँचा, तथ्य और साफ़ कदम पसंद हैं।'),
+  O('gentle','Gentle downward curve','हल्की नीचे की ढलान','A gentle downward curve suggests a mix of logic and imagination: a flexible, creative problem solver.','हल्की ढलान तर्क और कल्पना का मेल बताती है: लचीला, रचनात्मक ढंग से समस्या सुलझाने वाला मन।'),
+  O('steep','Steep slope toward the wrist','कलाई की ओर तेज़ ढलान','A steep slope suggests a strongly imaginative, intuitive, introspective mind. It can brilliantly create and also drift into daydreaming or moods.','तेज़ ढलान बहुत कल्पनाशील, सहज-बोध वाले, अंतर्मुखी मन का संकेत है। यह खूब रच सकता है और कभी दिवास्वप्न या मनोदशा में भी बह सकता है।')),
+ Q('start','Where does it start?','कहाँ से शुरू होती है?',
+  O('joined','Joined with the life line','जीवन रेखा से जुड़ी','Starting joined with the life line is read as a careful, thoughtful start in life and strong family ties: you think before you act.','जीवन रेखा से जुड़कर शुरू होना सोच-समझकर कदम रखने और परिवार से मज़बूत जुड़ाव का संकेत है: आप करने से पहले सोचते हैं।'),
+  O('near','Slightly apart','थोड़ी अलग','Starting slightly apart suggests an independent, confident person who is quick to try new things.','थोड़ी अलग शुरुआत स्वतंत्र, आत्मविश्वासी स्वभाव बताती है जो नई चीज़ें जल्दी आज़माता है।'),
+  O('far','Clearly separate, far apart','साफ़ अलग, काफ़ी दूर','Starting well apart is read as strong independence and an adventurous streak, sometimes impulsive.','काफ़ी दूर से शुरू होना मज़बूत स्वतंत्रता और साहसी स्वभाव माना जाता है, कभी-कभी आवेगी भी।')),
+ Q('dep','How deep and clear?','कितनी गहरी और साफ़?',
+  O('deep','Deep and clear','गहरी और साफ़','A deep line suggests focus, clear memory and strong concentration.','गहरी रेखा एकाग्रता, साफ़ याददाश्त और मज़बूत ध्यान का संकेत है।'),
+  O('faint','Faint or thin','हल्की या पतली','A faint line suggests flexible thinking with attention that scatters at times. Lists and routines help you.','हल्की रेखा लचीली सोच बताती है, जिसमें ध्यान कभी-कभी बिखरता है। सूचियाँ और दिनचर्या आपकी मदद करती हैं।')),
+ Q('mark','Any marks on it?','कोई निशान?',
+  O('clean','None, clean line','कोई नहीं, साफ़','A clean line suggests a consistent, uncluttered way of thinking.','साफ़ रेखा लगातार, सुलझी हुई सोच बताती है।'),
+  O('fork','Fork at the end','अंत में दो शाखाएँ','A fork at the end (the "writer\'s fork") is read as seeing both sides of an issue, with a gift for communication, writing or persuasion.','अंत का कांटा ("लेखक का कांटा") किसी मुद्दे के दोनों पहलू देखने और संवाद, लेखन या समझाने की प्रतिभा का संकेत माना जाता है।'),
+  O('break','A break or gap','टूटन या अंतराल','A break is read as a change in how you think or a shift in study or career focus.','टूटन सोचने के ढंग में बदलाव या पढ़ाई/करियर के फ़ोकस में बदलाव का संकेत है।'),
+  O('island','An island','द्वीप','An island is read as a stretch of confusion or mental overload. It is a prompt to rest the mind.','द्वीप उलझन या मानसिक बोझ के दौर का संकेत है। यह दिमाग़ को आराम देने का इशारा है।'),
+  O('chain','Chain-like links','ज़ंजीर जैसी कड़ियाँ','Chain-like links are read as a restless mind or trouble concentrating under stress.','ज़ंजीर जैसी कड़ियाँ बेचैन मन या तनाव में ध्यान लगाने की कठिनाई का संकेत हैं।'))]},
+heart:{
+ find:['The upper crease under the fingers, running from the outer edge (below the little finger) toward the index or middle finger.','उँगलियों के नीचे की ऊपरी रेखा, जो बाहरी किनारे (कनिष्ठा के नीचे) से तर्जनी या मध्यमा की ओर जाती है।'],
+ refl:['Tell people close to you what you need: the line describes a tendency, not a rule.','अपने करीबी लोगों को बताएँ कि आपको क्या चाहिए: रेखा झुकाव बताती है, नियम नहीं।'],
+ q:[
+ Q('end','Where does it end?','कहाँ ख़त्म होती है?',
+  O('index','Under or between the index and middle finger','तर्जनी के नीचे या तर्जनी-मध्यमा के बीच','Ending near the index finger is read as warm, idealistic and loyal in love, with high hopes of partners.','तर्जनी के पास ख़त्म होना प्रेम में गर्मजोशी, आदर्शवाद और वफ़ादारी का संकेत है, साथ ही साथी से ऊँची उम्मीदें।'),
+  O('middle','Under the middle finger','मध्यमा के नीचे','Ending under the middle finger is read as passionate and self-reliant in love, valuing independence.','मध्यमा के नीचे ख़त्म होना प्रेम में जोशीला और आत्मनिर्भर स्वभाव माना जाता है, जो स्वतंत्रता को महत्त्व देता है।'),
+  O('ring','Short, under the ring finger','छोटी, अनामिका के नीचे','A shorter line is read as reserved about feelings: practical in love, showing care through actions more than words.','छोटी रेखा भावनाओं के बारे में संयमी स्वभाव बताती है: प्रेम में व्यावहारिक, शब्दों से ज़्यादा काम से परवाह दिखाने वाला।')),
+ Q('curve','Curved or straight?','मुड़ी हुई या सीधी?',
+  O('curved','Curved upward','ऊपर की ओर मुड़ी','A curved line is read as openly expressive and affectionate.','मुड़ी हुई रेखा खुलकर भावनाएँ जताने वाला, स्नेही स्वभाव मानी जाती है।'),
+  O('straight','Straight, parallel to the head line','सीधी, मस्तिष्क रेखा के समानांतर','A straight line is read as controlled, thoughtful emotions: you prefer calm over drama and may find it hard to voice feelings.','सीधी रेखा संयमित, सोची-समझी भावनाएँ बताती है: आप नाटक से ज़्यादा शांति पसंद करते हैं और भावनाएँ कहना कठिन लग सकता है।')),
+ Q('dep','How deep and clear?','कितनी गहरी और साफ़?',
+  O('deep','Deep and clear','गहरी और साफ़','A deep line suggests strong, steady feelings.','गहरी रेखा मज़बूत, स्थिर भावनाएँ बताती है।'),
+  O('faint','Faint or thin','हल्की या पतली','A faint line suggests gentler, more private emotions and a guarded heart until trust is built.','हल्की रेखा कोमल, निजी भावनाएँ और भरोसा बनने तक सँभलकर चलने वाला मन बताती है।')),
+ Q('mark','Any marks on it?','कोई निशान?',
+  O('clean','None, clean line','कोई नहीं, साफ़','A clean line suggests steady emotional patterns.','साफ़ रेखा स्थिर भावनात्मक ढर्रा बताती है।'),
+  O('break','A break or gap','टूटन या अंतराल','A break is read as an emotional change or a period of withdrawal and healing.','टूटन भावनात्मक बदलाव या सिमटकर ठीक होने के दौर का संकेत है।'),
+  O('chain','Chain-like links','ज़ंजीर जैसी कड़ियाँ','Chain-like links are read as emotional sensitivity or changes of heart in youth that settle with time.','ज़ंजीर जैसी कड़ियाँ भावनात्मक संवेदनशीलता या युवावस्था में मन बदलने का संकेत हैं, जो समय के साथ स्थिर होता है।'),
+  O('island','An island','द्वीप','An island is read as a heavy or sensitive stretch in relationships.','द्वीप रिश्तों में भारी या संवेदनशील दौर का संकेत है।'),
+  O('fork','Fork at the end','अंत में दो शाखाएँ','A fork at the end is read as balance between giving and receiving, fair-minded in love.','अंत का कांटा देने और पाने के बीच संतुलन, प्रेम में न्यायसंगत स्वभाव माना जाता है।'),
+  O('cross','Many small crossing lines','कई छोटी आड़ी रेखाएँ','Many small crossing lines are read as sensitivity to other people\'s moods.','कई छोटी आड़ी रेखाएँ दूसरों के मूड के प्रति संवेदनशीलता का संकेत हैं।'))]},
+fate:{
+ find:['A vertical line running from near the wrist up the middle of the palm toward the middle finger. Many people do not have one.','कलाई के पास से हथेली के बीच से मध्यमा की ओर जाती ऊर्ध्वाधर रेखा। कई लोगों में यह नहीं होती।'],
+ refl:['Direction is built by choices, whatever the line looks like.','रेखा कैसी भी हो, दिशा आपके फ़ैसलों से बनती है।'],
+ q:[
+ Q('pres','Is there one?','क्या है?',
+  O('clear','Clear and long','साफ़ और लंबी','A clear fate line suggests a strong sense of purpose, a defined career path and early responsibility.','साफ़ भाग्य रेखा मज़बूत उद्देश्य, तय करियर राह और जल्दी ज़िम्मेदारी का संकेत है।'),
+  O('faint','Faint or partial','हल्की या अधूरी','A faint or partial line is read as a path that develops with time: flexible, with several roles along the way.','हल्की या अधूरी रेखा समय के साथ बनने वाली राह मानी जाती है: लचीली, रास्ते में कई भूमिकाओं वाली।'),
+  O('absent','Not there','नहीं है','No fate line is very common. Traditionally it means a free, non-conformist path not tied to a single role: you build your own way.','भाग्य रेखा का न होना बहुत आम है। परंपरा में यह एक आज़ाद, लीक से हटकर राह है जो किसी एक भूमिका से बँधी नहीं: आप अपना रास्ता ख़ुद बनाते हैं।')),
+ Q('start','Where does it start?','कहाँ से शुरू होती है?',
+  O('wrist','Base of the palm near the wrist','हथेली के आधार, कलाई के पास','Starting at the base is read as an early sense of direction, often shaped by family or tradition.','आधार से शुरू होना जल्दी दिशा की समझ का संकेत है, जो अक्सर परिवार या परंपरा से बनती है।'),
+  O('life','From inside the life line','जीवन रेखा के भीतर से','Starting from the life line is read as a self-made path: family support early, then growing independence.','जीवन रेखा से शुरू होना स्वयं बनाई राह है: शुरू में परिवार का सहारा, फिर बढ़ती आत्मनिर्भरता।'),
+  O('moon','From the outer edge (Moon mount)','बाहरी किनारे (चंद्र पर्वत) से','Starting from the Moon mount is read as success through the public and other people, often in creative or people-facing work.','चंद्र पर्वत से शुरू होना लोगों और जनता के ज़रिए सफलता का संकेत है, अक्सर रचनात्मक या लोगों से जुड़े काम में।')),
+ Q('mark','Any marks on it?','कोई निशान?',
+  O('clean','None, clean line','कोई नहीं, साफ़','A clean line suggests steadiness in work direction.','साफ़ रेखा काम की दिशा में स्थिरता बताती है।'),
+  O('break','Breaks or shifts sideways','टूटन या बग़ल में खिसकना','Breaks or sideways shifts are read as career changes, restarts or a new direction.','टूटन या बग़ल में खिसकना करियर बदलने, नई शुरुआत या नई दिशा का संकेत है।'),
+  O('up','Branches rising','ऊपर जाती शाखाएँ','Rising branches are read as progress, new responsibilities and recognition.','ऊपर जाती शाखाएँ प्रगति, नई ज़िम्मेदारियों और पहचान का संकेत हैं।'))]},
+sun:{
+ find:['A vertical line under the ring finger, often short. Many people have none.','अनामिका के नीचे की ऊर्ध्वाधर रेखा, अक्सर छोटी। कई लोगों में नहीं होती।'],
+ refl:['Make room for work you are proud of and let others see it.','जिस काम पर आपको गर्व है उसके लिए जगह बनाएँ और उसे दूसरों को दिखाएँ।'],
+ q:[
+ Q('pres','Is there one?','क्या है?',
+  O('clear','Clear','साफ़','A clear sun line suggests recognition, creativity and charm: talent that tends to be noticed and appreciated.','साफ़ सूर्य रेखा पहचान, रचनात्मकता और आकर्षण का संकेत है: प्रतिभा जिसे अक्सर देखा और सराहा जाता है।'),
+  O('faint','Faint or short','हल्की या छोटी','A faint line suggests talents that develop gradually, with recognition coming after steady effort.','हल्की रेखा धीरे-धीरे निखरती प्रतिभा बताती है, जिसकी पहचान लगातार मेहनत के बाद आती है।'),
+  O('multi','Several parallel lines','कई समानांतर रेखाएँ','Several lines are read as many talents or interests, with a need to choose where to focus.','कई रेखाएँ अनेक प्रतिभाओं या रुचियों का संकेत हैं, जिनमें चुनना पड़ता है कि ध्यान कहाँ लगाएँ।'),
+  O('absent','Not there','नहीं है','No sun line is common and is not a flaw. Recognition is earned through steady work rather than sudden fame.','सूर्य रेखा का न होना आम है और कोई कमी नहीं। पहचान अचानक शोहरत से नहीं, लगातार काम से मिलती है।'))]},
+mercury:{
+ find:['A diagonal line rising from near the wrist or life line toward the little finger. Often absent.','कलाई या जीवन रेखा के पास से कनिष्ठा की ओर उठती तिरछी रेखा। अक्सर नहीं होती।'],
+ refl:['Practise saying things clearly and keep simple daily routines for your wellbeing.','बात साफ़ कहने का अभ्यास करें और अपनी भलाई के लिए सरल रोज़ की दिनचर्या रखें।'],
+ q:[
+ Q('pres','Is there one?','क्या है?',
+  O('clear','Clear and straight','साफ़ और सीधी','A clear, straight line is read as a gifted communicator with business sense, good with people and steady in daily habits.','साफ़, सीधी रेखा अच्छे वक्ता, व्यापार-बुद्धि, लोगों से अच्छे व्यवहार और स्थिर रोज़ की आदतों का संकेत है।'),
+  O('wavy','Wavy or broken','लहरदार या टूटी','A wavy line is read as changeable, restless energy that comes in waves and benefits from a regular routine.','लहरदार रेखा बदलती, बेचैन ऊर्जा का संकेत है जो लहरों में आती है और नियमित दिनचर्या से लाभ पाती है।'),
+  O('faint','Faint','हल्की','A faint line suggests communication skills that grow with practice.','हल्की रेखा संवाद कौशल का अभ्यास से बढ़ना बताती है।'),
+  O('absent','Not there','नहीं है','No Mercury line is normal. It simply means communication and business are not the main theme of the palm.','बुध रेखा का न होना सामान्य है। इसका बस इतना मतलब है कि हथेली में संवाद और व्यापार मुख्य विषय नहीं हैं।'))]},
+marriage:{
+ find:['Short horizontal lines on the outer edge of the palm, between the heart line and the base of the little finger.','हथेली के बाहरी किनारे पर हृदय रेखा और कनिष्ठा के आधार के बीच छोटी आड़ी रेखाएँ।'],
+ refl:['Commitment is a daily practice: use this as a prompt to think about what you want from close bonds.','प्रतिबद्धता रोज़ का अभ्यास है: इसे यह सोचने का मौक़ा मानें कि आप क़रीबी रिश्तों से क्या चाहते हैं।'],
+ q:[
+ Q('count','How many clear lines?','कितनी साफ़ रेखाएँ?',
+  O('none','None clear','कोई साफ़ नहीं','No clear lines is read as a life where formal commitments are not the main focus right now, with energy going into self, family or work.','कोई साफ़ रेखा न होना ऐसा जीवन माना जाता है जिसमें अभी औपचारिक प्रतिबद्धताएँ मुख्य नहीं, ऊर्जा ख़ुद, परिवार या काम में जाती है।'),
+  O('one','One','एक','One clear line is read as one especially significant partnership.','एक साफ़ रेखा एक विशेष रूप से अहम साझेदारी का संकेत है।'),
+  O('two','Two','दो','Two lines are read as two significant bonds or two phases in close relationships.','दो रेखाएँ दो अहम रिश्तों या क़रीबी रिश्तों के दो दौर का संकेत हैं।'),
+  O('many','Three or more','तीन या ज़्यादा','Three or more lines are read as many meaningful bonds, which modern readers often take to include close friendships.','तीन या ज़्यादा रेखाएँ कई अर्थपूर्ण रिश्ते बताती हैं, जिनमें आज के पाठक क़रीबी दोस्ती भी गिनते हैं।')),
+ Q('dep','How deep and long?','कितनी गहरी और लंबी?',
+  O('deep','Deep and long','गहरी और लंबी','A deep, long line is read as a strong, lasting commitment valued highly.','गहरी, लंबी रेखा मज़बूत, टिकाऊ प्रतिबद्धता को ऊँचा महत्त्व देना माना जाता है।'),
+  O('faint','Faint or short','हल्की या छोटी','A faint line is read as a lighter, more flexible approach to commitment.','हल्की रेखा प्रतिबद्धता के प्रति हल्का, लचीला रवैया माना जाता है।')),
+ Q('dir','Which way does it run?','किस दिशा में जाती है?',
+  O('straight','Straight','सीधी','A straight line is read as steadiness and harmony in partnership.','सीधी रेखा साझेदारी में स्थिरता और सामंजस्य का संकेत है।'),
+  O('drop','Drooping toward the heart line','हृदय रेखा की ओर झुकी','A drooping line is read as giving more emotionally: a reminder to voice your own needs.','झुकी रेखा भावनात्मक रूप से ज़्यादा देना माना जाता है: अपनी ज़रूरतें कहने की याद।'),
+  O('rise','Rising toward the little finger','कनिष्ठा की ओर उठी','A rising line is read as a partnership that goes along with ambition, or a focus on career or independence.','उठी हुई रेखा महत्वाकांक्षा के साथ चलती साझेदारी या करियर और स्वतंत्रता पर ध्यान का संकेत है।'),
+  O('fork','Forked at the end','अंत में कांटा','A fork is read as two possible paths in a bond. Many happy couples have it: it is a prompt to keep talking.','कांटा किसी रिश्ते में दो संभावित राहें मानी जाती है। कई ख़ुशहाल जोड़ों में यह होता है: यह बात करते रहने का इशारा है।'))]}
+};
+const PR_HAND=Q('hand','Palm and finger shape','हथेली और उँगलियों का आकार',
+ O('earth','Square palm, short fingers (Earth)','चौकोर हथेली, छोटी उँगलियाँ (पृथ्वी)','Earth hand: practical, reliable and grounded, with a love of routine, nature and tangible results.','पृथ्वी हाथ: व्यावहारिक, भरोसेमंद, ज़मीन से जुड़ा; दिनचर्या, प्रकृति और ठोस नतीजे पसंद करने वाला।'),
+ O('air','Square palm, long fingers (Air)','चौकोर हथेली, लंबी उँगलियाँ (वायु)','Air hand: curious, communicative and quick-minded, happiest with ideas, words and variety.','वायु हाथ: जिज्ञासु, बातूनी, तेज़ दिमाग़; विचारों, शब्दों और विविधता में सबसे ख़ुश।'),
+ O('fire','Long palm, short fingers (Fire)','लंबी हथेली, छोटी उँगलियाँ (अग्नि)','Fire hand: energetic, spontaneous and confident, with a natural drive to lead and act.','अग्नि हाथ: ऊर्जावान, सहज, आत्मविश्वासी; नेतृत्व और कर्म की स्वाभाविक प्रेरणा वाला।'),
+ O('water','Long palm, long fingers (Water)','लंबी हथेली, लंबी उँगलियाँ (जल)','Water hand: sensitive, intuitive and imaginative, deeply affected by moods and surroundings.','जल हाथ: संवेदनशील, सहज-बोधी, कल्पनाशील; मनोदशा और माहौल से गहराई से प्रभावित।'));
+const PR_MOUNT={
+ jupiter:{high:['Confident, ambitious, a natural leader.','आत्मविश्वासी, महत्वाकांक्षी, स्वाभाविक नेता।'],low:['Modest, hesitant to take the lead.','विनम्र, नेतृत्व लेने में झिझकने वाला।']},
+ saturn:{high:['Serious, responsible, comfortable with solitude.','गंभीर, ज़िम्मेदार, अकेलेपन में सहज।'],low:['Light-hearted, less weighed down by duty.','हल्के-फुल्के स्वभाव का, कर्तव्य के बोझ से कम दबा।']},
+ apollo:{high:['Creative, charming, enjoys appreciation.','रचनात्मक, आकर्षक, सराहना पसंद करने वाला।'],low:['Practical and low-key, less need for show.','व्यावहारिक और शांत, दिखावे की कम चाह।']},
+ mercury:{high:['Witty, persuasive, business-minded.','हाज़िरजवाब, समझाने में माहिर, व्यापार-बुद्धि वाला।'],low:['Reserved with words, prefers listening.','शब्दों में संयमी, सुनना पसंद करने वाला।']},
+ venus:{high:['Warm, affectionate, vital, family-loving.','स्नेही, जीवंत, परिवार-प्रेमी।'],low:['Cooler, independent, less demonstrative.','ठंडे स्वभाव का, स्वतंत्र, कम जताने वाला।']},
+ luna:{high:['Imaginative, intuitive, dreamy.','कल्पनाशील, सहज-बोधी, सपनों में खोने वाला।'],low:['Grounded and literal in outlook.','ज़मीनी और सीधी सोच वाला।']},
+ mars:{high:['Courageous, resilient, fights for what matters.','साहसी, दृढ़, ज़रूरी चीज़ों के लिए लड़ने वाला।'],low:['Gentle, avoids confrontation.','कोमल, टकराव से बचने वाला।']}
+};
+// cross-line observations
+const PR_COMBO=[
+ [a=>a['head.slope']==='steep'&&a['heart.curve']==='curved',['Imagination and emotion run together: you probably feel things strongly and think in pictures. A creative outlet or journaling can give that energy a home.','कल्पना और भावना साथ चलती हैं: आप शायद चीज़ें गहराई से महसूस करते हैं और चित्रों में सोचते हैं। रचनात्मक काम या डायरी लिखना इस ऊर्जा को ठिकाना देता है।']],
+ [a=>a['head.slope']==='straight'&&a['heart.curve']==='straight',['A straight head line and a straight heart line together suggest calm logic around feelings. People may not always see how much you care, so saying it aloud helps.','सीधी मस्तिष्क और सीधी हृदय रेखा साथ में भावनाओं के आसपास शांत तर्क बताती हैं। लोग हमेशा नहीं देख पाते कि आप कितनी परवाह करते हैं, इसलिए कह देना मदद करता है।']],
+ [a=>a['head.start']==='joined'&&a['life.dep']==='deep',['A head line joined to a deep life line suggests you start carefully but carry plenty of staying power once you commit.','जीवन रेखा से जुड़ी मस्तिष्क रेखा और गहरी जीवन रेखा साथ में बताती हैं कि आप सावधानी से शुरू करते हैं, पर एक बार जुड़ने पर टिके रहने की ताक़त रखते हैं।']],
+ [a=>a['head.len']==='long'&&a['heart.end']==='ring',['A long head line with a shorter heart line leans toward thinking first and showing feelings later or through actions.','लंबी मस्तिष्क रेखा और छोटी हृदय रेखा पहले सोचने और भावनाएँ बाद में या काम के ज़रिए दिखाने की ओर झुकाव बताती हैं।']],
+ [a=>a['life.curve']==='wide'&&a['heart.curve']==='curved',['A wide life line with a curved heart line is a warm, outgoing combination: you draw energy from people.','चौड़ी जीवन रेखा और मुड़ी हृदय रेखा गर्मजोशी भरा, मिलनसार मेल है: आप लोगों से ऊर्जा लेते हैं।']],
+ [a=>a['fate.pres']==='absent'&&a['sun.pres']==='absent',['No fate or sun line is very common. It points to a path made by personal choice rather than a single marked role, with recognition earned step by step.','भाग्य और सूर्य रेखा दोनों का न होना बहुत आम है। यह किसी एक तय भूमिका की जगह अपनी पसंद से बनी राह और क़दम-दर-क़दम मिलने वाली पहचान की ओर इशारा करता है।']],
+ [a=>a['fate.pres']==='clear'&&a['sun.pres']==='clear',['A clear fate line together with a clear sun line is the classic picture of purposeful work that also earns recognition.','साफ़ भाग्य और साफ़ सूर्य रेखा साथ में उद्देश्यपूर्ण काम और उसके साथ मिलने वाली पहचान की क्लासिक तस्वीर है।']],
+ [a=>a['life.dep']==='faint'&&a['head.dep']==='faint',['Faint life and head lines together suggest a sensitive, adaptable person. Routine, rest and written plans will help your energy and focus.','हल्की जीवन और मस्तिष्क रेखाएँ साथ में संवेदनशील, ढलने वाला स्वभाव बताती हैं। दिनचर्या, आराम और लिखी योजनाएँ आपकी ऊर्जा और ध्यान में मदद करेंगी।']]];
+function palmCombine(a){const out=[];for(const [f,t] of PR_COMBO){try{if(f(a))out.push(t)}catch(e){}}return out}
+function palmOpt(line,qid,oid){const ln=PR[line];if(!ln)return null;const q=ln.q.find(x=>x.id===qid);return q?q.o.find(o=>o.id===oid)||null:null}

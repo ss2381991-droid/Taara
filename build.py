@@ -1,7 +1,7 @@
 import re,sys
 old=open('/tmp/claude-0/-home-claude/27b3a6b1-45ec-5b32-ac5c-c4717c3df747/scratchpad/old/proto.html').read().split('\n')
 frag='\n'.join(old[1:])  # drop the platform wrapper line 1
-eng=open('src/engine.js').read(); jy=open('src/jyotish.js').read(); jy2=open('src/jyotish2.js').read(); feat=open('src/features.js').read()+'\n'+open('src/features2.js').read()+'\n'+open('src/features3.js').read()+'\n'+open('src/milan.js').read()+'\n'+open('src/palmrules.js').read()+'\n'+open('src/palm.js').read()+'\n'+open('src/lang.js').read()
+eng=open('src/engine.js').read(); jy=open('src/jyotish.js').read(); jy2=open('src/jyotish2.js').read(); feat=open('src/features.js').read()+'\n'+open('src/features2.js').read()+'\n'+open('src/features3.js').read()+'\n'+open('src/milan.js').read()+'\n'+open('src/palmrules.js').read()+'\n'+open('src/palmcv.js').read()+'\n'+open('src/palm.js').read()+'\n'+open('src/lang.js').read()
 def must(a,b,cnt=1):
     global frag
     assert frag.count(a)==cnt,(a[:60],frag.count(a))

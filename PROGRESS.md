@@ -58,3 +58,8 @@ Plan: new src/jyotish2.js (engine: shadbala, ashtakoota, timing) + src/features3
 - src/palm.js: step 2 "Describe your lines" (tap options, answers saved in taara:palmans, no photo saved) -> "Read my palm" gives overall picture + line-by-line detail + reflection.
 - Optional AI: photo button pre-fills answers + draws overlay (claude-sonnet-5-5 vision, f feature ids validated against rules); "Ask the AI" box with suggestion chips uses chosen answers as context.
 - Test: pw9.js (guided flow, persistence, no-key message, ask, AI prefill). GitHub repo ss2381991-droid/Taara (push works after Claude GitHub App access). Local clone at /home/claude/taara.
+
+## 18 Dec: v4.7.0 Palm reading: on-phone photo analysis (no AI, no key)
+- src/palmcv.js: skin segmentation, PCA straighten + finger-side flip, finger-web based palm box, thumb-side detection, Hessian ridge map with noise-relative (median) normalisation, minimum-cost path tracing per line inside template corridors, end extension, features (len/depth/curve/slope/start/end/fate,sun,mercury presence/marriage count) -> fills the guided answers. Gives low confidence (fills nothing) if the main lines are not clear.
+- Tested ONLY on synthetic palms (strong/weak contrast, mirrored, rotated 22deg, no-lines): correct features, no false lines on lineless image. NOT validated on real palm photos. Marks (breaks/islands/forks), hand shape and mounts are not detected: user answers those.
+- UI: primary "Analyse photo on this phone (no key)" + secondary AI button. Test: pcv.js (harness), pw10.js (app flow en/hi).

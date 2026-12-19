@@ -113,23 +113,23 @@ const raw=trace(SPEC[id][0],SPEC[id][1],corCost(id));if(!raw||raw.length<8){out[
  for(let j=1;j<prof.length-1;j++)if(prof[j][1]>.4&&prof[j][1]>=prof[j-1][1]&&prof[j][1]>=prof[j+1][1]&&Math.abs(prof[j][0]-heartStartV)>.05&&(!peaks.length||prof[j][0]-peaks[peaks.length-1][0]>.035))peaks.push(prof[j]);
  out.marriage={peaks,count:peaks.length,mean:peaks.length?peaks.reduce((a,b)=>a+b[1],0)/peaks.length:0};
  // features
- const F={},dep=(m,l)=>l.zmean>=40?'deep':l.zmean<14?'faint':'medium',ok=l=>l&&l.path&&l.uv&&l.cov>=.6&&l.mean>=.2&&l.zmean>=8;
+ const F={},dep=(m,l)=>l.zmean>=40?'deep':l.zmean<14?'faint':'medium',ok=(l,id)=>l&&l.path&&l.uv&&l.cov>=.6&&l.mean>=.2&&l.zmean>=8&&(id==='life'?l.vext>=.4&&Math.max(...l.uv.map(p=>p[1]))>=.8:l.uext>=.4&&Math.max(...l.uv.map(p=>p[0]))>=(id==='heart'?.75:.7));
  const L=out.life,Hd=out.head,Ht=out.heart;
- if(ok(L)){const e=L.uv[L.uv.length-1][1];F['life.len']=e>=.85?'long':e>=.65?'medium':'short';F['life.dep']=dep(0,L);
+ if(ok(L,'life')){const e=L.uv[L.uv.length-1][1];F['life.len']=e>=.85?'long':e>=.65?'medium':'short';F['life.dep']=dep(0,L);
   const a=L.uv[0],b=L.uv[L.uv.length-1];let bulge=0;for(const p of L.uv){const t=(p[1]-a[1])/((b[1]-a[1])||1),cu=a[0]+t*(b[0]-a[0]);bulge=Math.max(bulge,p[0]-cu)}F['life.curve']=bulge>.2?'wide':'close'}
- if(ok(Hd)){const a=Hd.uv[0],b=Hd.uv[Hd.uv.length-1],dv=b[1]-a[1];F['head.slope']=dv<.07?'straight':dv<.2?'gentle':'steep';F['head.dep']=dep(0,Hd);F['head.len']=b[0]>=.9?'long':b[0]>=.7?'medium':'short';
-  if(ok(L)){let md=9;for(const p of Hd.uv.slice(0,Math.max(3,Math.round(Hd.uv.length*.15))))for(const q of L.uv)md=Math.min(md,Math.hypot(p[0]-q[0],p[1]-q[1]));F['head.start']=md<.06?'joined':md<.16?'near':'far'}}
- if(ok(Ht)){const e=Ht.uv[Ht.uv.length-1],a=Ht.uv[0];F['heart.end']=e[0]<.3?'index':e[0]<.58?'middle':'ring';F['heart.dep']=dep(0,Ht);
+ if(ok(Hd,'head')){const a=Hd.uv[0],b=Hd.uv[Hd.uv.length-1],dv=b[1]-a[1];F['head.slope']=dv<.07?'straight':dv<.2?'gentle':'steep';F['head.dep']=dep(0,Hd);F['head.len']=b[0]>=.9?'long':b[0]>=.7?'medium':'short';
+  if(ok(L,'life')){let md=9;for(const p of Hd.uv.slice(0,Math.max(3,Math.round(Hd.uv.length*.15))))for(const q of L.uv)md=Math.min(md,Math.hypot(p[0]-q[0],p[1]-q[1]));F['head.start']=md<.06?'joined':md<.16?'near':'far'}}
+ if(ok(Ht,'heart')){const e=Ht.uv[Ht.uv.length-1],a=Ht.uv[0];F['heart.end']=e[0]<.3?'index':e[0]<.58?'middle':'ring';F['heart.dep']=dep(0,Ht);
   let sag=0;for(const p of Ht.uv){const t=(p[0]-a[0])/((e[0]-a[0])||1),cv2=a[1]+t*(e[1]-a[1]);sag=Math.max(sag,cv2-p[1])}F['heart.curve']=sag>.07?'curved':'straight'}
  for(const id of ['fate','sun','mercury']){const l=out[id],minV=id==='fate'?.4:.2;
   if(l&&l.path&&l.vext>=minV&&l.cov>=.7&&l.mean>=.5)F[id+'.pres']='clear';else if(l&&l.path&&l.vext>=minV&&l.cov>=.55&&l.mean>=.35)F[id+'.pres']='faint';else F[id+'.pres']='absent'}
  if(F['fate.pres']!=='absent'){const l=out.fate,s=l.uv[0];let near=9;if(L&&L.uv)for(const q of L.uv)near=Math.min(near,Math.hypot(s[0]-q[0],s[1]-q[1]));F['fate.start']=near<.1?'life':s[0]>.78?'moon':'wrist'}
  F['marriage.count']=out.marriage.count===0?'none':out.marriage.count===1?'one':out.marriage.count===2?'two':'many';
  if(out.marriage.count)F['marriage.dep']=out.marriage.mean>=.6?'deep':'faint';
- const found=['life','head','heart'].filter(id=>ok(out[id])).length;
- const paths={};for(const id of ['life','head','heart','fate','sun','mercury']){const l=out[id];if(l&&l.path&&(F[id+'.pres']!=='absent'||['life','head','heart'].includes(id))&&(id==='fate'||id==='sun'||id==='mercury'?F[id+'.pres']!=='absent':ok(l)))paths[id]=[l.path.filter((_,i)=>i%Math.max(1,Math.round(l.path.length/14))===0||i===l.path.length-1).map(p=>[p[0]/W,p[1]/H])]}
+ const found=['life','head','heart'].filter(id=>ok(out[id],id)).length;
+ const paths={};for(const id of ['life','head','heart','fate','sun','mercury']){const l=out[id];if(l&&l.path&&(F[id+'.pres']!=='absent'||['life','head','heart'].includes(id))&&(id==='fate'||id==='sun'||id==='mercury'?F[id+'.pres']!=='absent':ok(l,id)))paths[id]=[l.path.filter((_,i)=>i%Math.max(1,Math.round(l.path.length/14))===0||i===l.path.length-1).map(p=>[p[0]/W,p[1]/H])]}
  
- return {F,found,paths,out,H,W,conf:found>=3?'good':found>=1?'fair':'low'}}
+ const score=['life','head','heart'].reduce((s,id)=>s+(ok(out[id],id)?out[id].zmean:0),0);return {F,found,score,paths,out,H,W,conf:found>=3?'good':found>=1?'fair':'low'}}
 
 // Manual-box mode: the user straightens the photo and marks the palm; no skin segmentation needed.
 // box = {x0,y0,x1,y1} as fractions of the canvas; thumb = 'L'|'R' (side of the box where the thumb is, as seen in the canvas)
@@ -142,6 +142,6 @@ function palmAnalyseBox(src,box,thumb){
  const r=pcvLines({d},W,H,m,xl,xr,y0,Hp,thumb,Wp);
  // map normalised crop coordinates back to the source canvas
  const mp=([x,y])=>[(sx0+x*W/k)/sw,(sy0+y*H/k)/sh],paths={};for(const id in r.paths)paths[id]=r.paths[id].map(pl=>pl.map(mp));
- return {ok:true,F:r.F,found:r.found,paths,conf:r.conf,out:r.out,boxOk:true}}
+ return {ok:true,F:r.F,found:r.found,score:r.score,paths,conf:r.conf,out:r.out,boxOk:true,thumb}}
 
 function pcvBright(m,d,W,H){const lum=new Float32Array(W*H),v=[];for(let i=0;i<W*H;i++){lum[i]=.299*d[4*i]+.587*d[4*i+1]+.114*d[4*i+2];if(m[i])v.push(lum[i])}v.sort((a,b)=>a-b);const med=v[Math.floor(v.length/2)]||128,o=new Uint8Array(W*H);for(let i=0;i<W*H;i++)o[i]=m[i]&&lum[i]>=.55*med?1:0;return o}

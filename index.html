@@ -2310,23 +2310,23 @@ const raw=trace(SPEC[id][0],SPEC[id][1],corCost(id));if(!raw||raw.length<8){out[
  for(let j=1;j<prof.length-1;j++)if(prof[j][1]>.4&&prof[j][1]>=prof[j-1][1]&&prof[j][1]>=prof[j+1][1]&&Math.abs(prof[j][0]-heartStartV)>.05&&(!peaks.length||prof[j][0]-peaks[peaks.length-1][0]>.035))peaks.push(prof[j]);
  out.marriage={peaks,count:peaks.length,mean:peaks.length?peaks.reduce((a,b)=>a+b[1],0)/peaks.length:0};
  // features
- const F={},dep=(m,l)=>l.zmean>=40?'deep':l.zmean<14?'faint':'medium',ok=l=>l&&l.path&&l.uv&&l.cov>=.6&&l.mean>=.2&&l.zmean>=8;
+ const F={},dep=(m,l)=>l.zmean>=40?'deep':l.zmean<14?'faint':'medium',ok=(l,id)=>l&&l.path&&l.uv&&l.cov>=.6&&l.mean>=.2&&l.zmean>=8&&(id==='life'?l.vext>=.4&&Math.max(...l.uv.map(p=>p[1]))>=.8:l.uext>=.4&&Math.max(...l.uv.map(p=>p[0]))>=(id==='heart'?.75:.7));
  const L=out.life,Hd=out.head,Ht=out.heart;
- if(ok(L)){const e=L.uv[L.uv.length-1][1];F['life.len']=e>=.85?'long':e>=.65?'medium':'short';F['life.dep']=dep(0,L);
+ if(ok(L,'life')){const e=L.uv[L.uv.length-1][1];F['life.len']=e>=.85?'long':e>=.65?'medium':'short';F['life.dep']=dep(0,L);
   const a=L.uv[0],b=L.uv[L.uv.length-1];let bulge=0;for(const p of L.uv){const t=(p[1]-a[1])/((b[1]-a[1])||1),cu=a[0]+t*(b[0]-a[0]);bulge=Math.max(bulge,p[0]-cu)}F['life.curve']=bulge>.2?'wide':'close'}
- if(ok(Hd)){const a=Hd.uv[0],b=Hd.uv[Hd.uv.length-1],dv=b[1]-a[1];F['head.slope']=dv<.07?'straight':dv<.2?'gentle':'steep';F['head.dep']=dep(0,Hd);F['head.len']=b[0]>=.9?'long':b[0]>=.7?'medium':'short';
-  if(ok(L)){let md=9;for(const p of Hd.uv.slice(0,Math.max(3,Math.round(Hd.uv.length*.15))))for(const q of L.uv)md=Math.min(md,Math.hypot(p[0]-q[0],p[1]-q[1]));F['head.start']=md<.06?'joined':md<.16?'near':'far'}}
- if(ok(Ht)){const e=Ht.uv[Ht.uv.length-1],a=Ht.uv[0];F['heart.end']=e[0]<.3?'index':e[0]<.58?'middle':'ring';F['heart.dep']=dep(0,Ht);
+ if(ok(Hd,'head')){const a=Hd.uv[0],b=Hd.uv[Hd.uv.length-1],dv=b[1]-a[1];F['head.slope']=dv<.07?'straight':dv<.2?'gentle':'steep';F['head.dep']=dep(0,Hd);F['head.len']=b[0]>=.9?'long':b[0]>=.7?'medium':'short';
+  if(ok(L,'life')){let md=9;for(const p of Hd.uv.slice(0,Math.max(3,Math.round(Hd.uv.length*.15))))for(const q of L.uv)md=Math.min(md,Math.hypot(p[0]-q[0],p[1]-q[1]));F['head.start']=md<.06?'joined':md<.16?'near':'far'}}
+ if(ok(Ht,'heart')){const e=Ht.uv[Ht.uv.length-1],a=Ht.uv[0];F['heart.end']=e[0]<.3?'index':e[0]<.58?'middle':'ring';F['heart.dep']=dep(0,Ht);
   let sag=0;for(const p of Ht.uv){const t=(p[0]-a[0])/((e[0]-a[0])||1),cv2=a[1]+t*(e[1]-a[1]);sag=Math.max(sag,cv2-p[1])}F['heart.curve']=sag>.07?'curved':'straight'}
  for(const id of ['fate','sun','mercury']){const l=out[id],minV=id==='fate'?.4:.2;
   if(l&&l.path&&l.vext>=minV&&l.cov>=.7&&l.mean>=.5)F[id+'.pres']='clear';else if(l&&l.path&&l.vext>=minV&&l.cov>=.55&&l.mean>=.35)F[id+'.pres']='faint';else F[id+'.pres']='absent'}
  if(F['fate.pres']!=='absent'){const l=out.fate,s=l.uv[0];let near=9;if(L&&L.uv)for(const q of L.uv)near=Math.min(near,Math.hypot(s[0]-q[0],s[1]-q[1]));F['fate.start']=near<.1?'life':s[0]>.78?'moon':'wrist'}
  F['marriage.count']=out.marriage.count===0?'none':out.marriage.count===1?'one':out.marriage.count===2?'two':'many';
  if(out.marriage.count)F['marriage.dep']=out.marriage.mean>=.6?'deep':'faint';
- const found=['life','head','heart'].filter(id=>ok(out[id])).length;
- const paths={};for(const id of ['life','head','heart','fate','sun','mercury']){const l=out[id];if(l&&l.path&&(F[id+'.pres']!=='absent'||['life','head','heart'].includes(id))&&(id==='fate'||id==='sun'||id==='mercury'?F[id+'.pres']!=='absent':ok(l)))paths[id]=[l.path.filter((_,i)=>i%Math.max(1,Math.round(l.path.length/14))===0||i===l.path.length-1).map(p=>[p[0]/W,p[1]/H])]}
+ const found=['life','head','heart'].filter(id=>ok(out[id],id)).length;
+ const paths={};for(const id of ['life','head','heart','fate','sun','mercury']){const l=out[id];if(l&&l.path&&(F[id+'.pres']!=='absent'||['life','head','heart'].includes(id))&&(id==='fate'||id==='sun'||id==='mercury'?F[id+'.pres']!=='absent':ok(l,id)))paths[id]=[l.path.filter((_,i)=>i%Math.max(1,Math.round(l.path.length/14))===0||i===l.path.length-1).map(p=>[p[0]/W,p[1]/H])]}
  
- return {F,found,paths,out,H,W,conf:found>=3?'good':found>=1?'fair':'low'}}
+ const score=['life','head','heart'].reduce((s,id)=>s+(ok(out[id],id)?out[id].zmean:0),0);return {F,found,score,paths,out,H,W,conf:found>=3?'good':found>=1?'fair':'low'}}
 
 // Manual-box mode: the user straightens the photo and marks the palm; no skin segmentation needed.
 // box = {x0,y0,x1,y1} as fractions of the canvas; thumb = 'L'|'R' (side of the box where the thumb is, as seen in the canvas)
@@ -2339,7 +2339,7 @@ function palmAnalyseBox(src,box,thumb){
  const r=pcvLines({d},W,H,m,xl,xr,y0,Hp,thumb,Wp);
  // map normalised crop coordinates back to the source canvas
  const mp=([x,y])=>[(sx0+x*W/k)/sw,(sy0+y*H/k)/sh],paths={};for(const id in r.paths)paths[id]=r.paths[id].map(pl=>pl.map(mp));
- return {ok:true,F:r.F,found:r.found,paths,conf:r.conf,out:r.out,boxOk:true}}
+ return {ok:true,F:r.F,found:r.found,score:r.score,paths,conf:r.conf,out:r.out,boxOk:true,thumb}}
 
 function pcvBright(m,d,W,H){const lum=new Float32Array(W*H),v=[];for(let i=0;i<W*H;i++){lum[i]=.299*d[4*i]+.587*d[4*i+1]+.114*d[4*i+2];if(m[i])v.push(lum[i])}v.sort((a,b)=>a-b);const med=v[Math.floor(v.length/2)]||128,o=new Uint8Array(W*H);for(let i=0;i<W*H;i++)o[i]=m[i]&&lum[i]>=.55*med?1:0;return o}
 
@@ -2418,16 +2418,16 @@ function palmLocal(){
  if(!bx||bx.x1-bx.x0<.12||bx.y1-bx.y0<.1){PALM.err=B('First draw a box around your palm on the photo (tap "Draw the palm box", then drag).','पहले फ़ोटो पर अपनी हथेली के चारों ओर एक बॉक्स बनाएँ ("हथेली का बॉक्स बनाएँ" दबाकर खींचें)।');paintPalm();return}
  PALM.busy=true;PALM.err='';PALM.auto='';PALM.marking=false;paintPalm();
  setTimeout(()=>{
-  let a=null;try{a=palmAnalyseBox(PALM.img.im,bx,PALM.thumb||(PALM.hand==='left'?'L':'R'))}catch(e){a={ok:false,code:'error'}}
+  let a=null;try{if(PALM.thumb)a=palmAnalyseBox(PALM.img.im,bx,PALM.thumb);else{const x=palmAnalyseBox(PALM.img.im,bx,'L'),y=palmAnalyseBox(PALM.img.im,bx,'R');a=x.ok&&y.ok?(y.score>x.score?y:x):(x.ok?x:y)}}catch(e){a={ok:false,code:'error'}}
   PALM.busy=false;
   if(!a.ok){PALM.err=B('The box is too small or could not be read. Draw it around the whole palm and try again.','बॉक्स बहुत छोटा है या पढ़ा नहीं जा सका। पूरी हथेली के चारों ओर बनाकर फिर कोशिश करें।');paintPalm();return}
-  PALM.res={offline:true,photo:{ok:true},lines:PL_LINES.map(l=>({id:l.id,visible:!!a.paths[l.id],paths:a.paths[l.id]||[]}))};PALM.sel=null;
+  const SHOW=['life','head'];PALM.res={offline:true,photo:{ok:true},lines:PL_LINES.map(l=>({id:l.id,visible:SHOW.includes(l.id)&&!!a.paths[l.id],paths:SHOW.includes(l.id)?(a.paths[l.id]||[]):[]}))};PALM.sel=null;
   for(const k of PALM.autoKeys)delete PALM.ans[k];PALM.autoKeys=[];PALM.aiFilled=false;
   if(a.found<1){PALM.autoFilled=false;PALM.auto=B('The main lines could not be found clearly inside the box, so nothing was filled in. Check that the box covers the palm and the photo is sharp and evenly lit, or answer the questions yourself below.','बॉक्स के अंदर मुख्य रेखाएँ साफ़ नहीं मिलीं, इसलिए कुछ नहीं भरा गया। देखें कि बॉक्स हथेली को ढकता है और फ़ोटो साफ़ व बराबर रोशनी वाली है, या नीचे ख़ुद जवाब चुनें।')}
-  else{let n=0;for(const [k,v] of Object.entries(a.F)){const [ln,q]=k.split('.');if(ln==='marriage')continue;if((ln==='fate'||ln==='sun'||ln==='mercury')&&a.found<2)continue;if(palmOpt(ln,q,v)&&!PALM.ans[k]){PALM.ans[k]=v;PALM.autoKeys.push(k);n++}}
+  else{let n=0;for(const [k,v] of Object.entries(a.F)){if(k!=='life.len'&&k!=='head.len')continue;const [ln,q]=k.split('.');if(palmOpt(ln,q,v)&&!PALM.ans[k]){PALM.ans[k]=v;PALM.autoKeys.push(k);n++}}
    store.set('taara:palmans',PALM.ans);PALM.autoFilled=n>0;PALM.show=n>0;
-   const names=['life','head','heart'].filter(id=>a.paths[id]).map(id=>PL_LINES.find(l=>l.id===id).n[LANG==='hi'?1:0]).join(', ');
-   PALM.auto=B('Found on your phone: '+(names||'no main line')+'. Filled in '+n+' answers from them. This is an estimate from image processing: check each drawn line against your palm and correct anything that looks wrong. Lines it could not find are left for you to answer.','आपके फ़ोन पर मिलीं: '+(names||'कोई मुख्य रेखा नहीं')+'। इनसे '+n+' जवाब भरे गए। यह इमेज प्रोसेसिंग का अनुमान है: खींची गई हर रेखा को अपनी हथेली से मिलाएँ और जो ग़लत लगे उसे बदलें। जो रेखाएँ नहीं मिलीं उनके जवाब आप ख़ुद चुनें।')}
+   const names=['life','head'].filter(id=>a.paths[id]).map(id=>PL_LINES.find(l=>l.id===id).n[LANG==='hi'?1:0]).join(', ');
+   PALM.auto=B('Found on your phone: '+(names||'no main line')+'. Filled in '+n+' answers from them. The drawn lines are only approximate (tested on a few photos: angle changes can shift them) and only the line lengths are filled; everything else (shape, depth, heart line, marks) is left for you or for the AI button, which is far more accurate.','आपके फ़ोन पर मिलीं: '+(names||'कोई मुख्य रेखा नहीं')+'। इनसे '+n+' जवाब भरे गए। खींची गई रेखाएँ सिर्फ़ अनुमानित हैं (कुछ ही फ़ोटो पर परखी गई हैं; कोण बदलने पर खिसक सकती हैं) और सिर्फ़ रेखाओं की लंबाई भरी गई है; बाक़ी सब (आकार, गहराई, हृदय रेखा, चिह्न) आप ख़ुद भरें या कहीं ज़्यादा सटीक AI बटन से पढ़वाएँ।')}
   paintPalm()},40)}
 async function palmRun(){
  if(!PALM.img||PALM.busy)return;
@@ -2524,8 +2524,8 @@ function paintPalm(){
   cv.onpointermove=e=>{if(!drag)return;const q=pt(e);PALM.box={x0:Math.min(drag[0],q[0]),y0:Math.min(drag[1],q[1]),x1:Math.max(drag[0],q[0]),y1:Math.max(drag[1],q[1])};PALM.res=null;palmDraw(cv,PALM,null)};
   cv.onpointerup=()=>{drag=null};
   const tr=el('div',null,'row');tr.append(button(B('Rotate ↺','घुमाएँ ↺'),()=>palmRotate(-1)),button(B('Rotate ↻','घुमाएँ ↻'),()=>palmRotate(1)),button(PALM.marking?B('Done drawing','बॉक्स पूरा हुआ'):B('Draw the palm box','हथेली का बॉक्स बनाएँ'),()=>{PALM.marking=!PALM.marking;paintPalm()},PALM.marking));c1.append(tr);
-  const th=PALM.thumb||(PALM.hand==='left'?'L':'R'),tt=el('div',null,'row');tt.append(button(B('Thumb on the left','अंगूठा बाईं ओर'),()=>{PALM.thumb='L';paintPalm()},th==='L'),button(B('Thumb on the right','अंगूठा दाईं ओर'),()=>{PALM.thumb='R';paintPalm()},th==='R'));c1.append(tt);
-  c1.append(el('p',B('For on-phone analysis: 1) rotate the photo until the fingers point up, 2) choose which side your thumb is on, 3) tap Draw the palm box and drag a box on the photo: top edge along the line where the fingers meet the palm, bottom edge at the wrist crease, left and right edges at the sides of the palm (not including the thumb). Then press Analyse.','फ़ोन पर जाँच के लिए: 1) फ़ोटो घुमाएँ ताकि उँगलियाँ ऊपर हों, 2) चुनें कि अंगूठा किस तरफ़ है, 3) "हथेली का बॉक्स बनाएँ" दबाकर फ़ोटो पर बॉक्स खींचें: ऊपर का किनारा उस रेखा पर जहाँ उँगलियाँ हथेली से मिलती हैं, नीचे का किनारा कलाई की रेखा पर, और दाएँ-बाएँ किनारे हथेली के दोनों तरफ़ (अंगूठे को छोड़कर)। फिर "जाँचें" दबाएँ।'),'muted'));
+  const th=PALM.thumb,tt=el('div',null,'row');tt.append(button(B('Thumb on the left','अंगूठा बाईं ओर'),()=>{PALM.thumb='L';paintPalm()},th==='L'),button(B('Thumb on the right','अंगूठा दाईं ओर'),()=>{PALM.thumb='R';paintPalm()},th==='R'));c1.append(tt);
+  c1.append(el('p',B('For on-phone analysis: 1) rotate the photo until the fingers point up, 2) optionally tell it which side your thumb is on (it works this out itself if you do not), 3) tap Draw the palm box and drag a box on the photo: top edge along the line where the fingers meet the palm, bottom edge at the wrist crease, left and right edges at the sides of the palm (not including the thumb). Then press Analyse.','फ़ोन पर जाँच के लिए: 1) फ़ोटो घुमाएँ ताकि उँगलियाँ ऊपर हों, 2) चाहें तो बताएँ कि अंगूठा किस तरफ़ है (न बताएँ तो ऐप ख़ुद पता लगाता है), 3) "हथेली का बॉक्स बनाएँ" दबाकर फ़ोटो पर बॉक्स खींचें: ऊपर का किनारा उस रेखा पर जहाँ उँगलियाँ हथेली से मिलती हैं, नीचे का किनारा कलाई की रेखा पर, और दाएँ-बाएँ किनारे हथेली के दोनों तरफ़ (अंगूठे को छोड़कर)। फिर "जाँचें" दबाएँ।'),'muted'));
   c1.append(el('p',B('The photo is sent to Anthropic only if you press the AI button, and it is never saved.','फ़ोटो केवल AI बटन दबाने पर Anthropic को भेजी जाती है और कभी सहेजी नहीं जाती।'),'muted'));
   const ar=el('div',null,'row');const lo=button(PALM.busy?B('Working…','काम चल रहा है…'):B('Analyse photo on this phone (no key)','इसी फ़ोन पर फ़ोटो जाँचें (कुंजी नहीं चाहिए)'),palmLocal);lo.classList.add('primary');lo.disabled=PALM.busy;const go=button(B('Let AI read it instead (more accurate)','इसके बदले AI से पढ़वाएँ (ज़्यादा सटीक)'),palmRun);go.disabled=PALM.busy;ar.append(lo,go);c1.append(ar);
   if(PALM.auto){c1.append(el('p',PALM.auto,'note'))}}

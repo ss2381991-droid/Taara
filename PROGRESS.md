@@ -68,3 +68,8 @@ Plan: new src/jyotish2.js (engine: shadbala, ashtakoota, timing) + src/features3
 - Real photo from the user showed auto skin-segmentation fails on skin-coloured backgrounds (orange tiles). Replaced the UI flow: rotate photo (fingers up), choose thumb side, drag a box on the palm (finger-web line to wrist crease, palm edges), then palmAnalyseBox() runs ridge tracing inside the box (no segmentation). Corridors/windows retuned on this real palm (life line wide arc; head before heart; dark sleeve pixels masked).
 - Result on the user's photo: life line (mid/lower part) and head line found; heart line (faint arch near finger bases) not found, so left for the user; marriage not auto-detected. Only ONE real photo tested. Synthetic regression OK (pcv.js). Harness: pcvbox.js real1.jpg x0 y0 x1 y1 L.
 - pw11.js = in-app flow with the real photo.
+
+## 19 Dec: v4.8.1 On-phone palm mode narrowed to what is reliable
+- User sent 4 more photos (different angles). Tested 5 photos total with pcvbox.js: life/head long part found in 5/5, but head/life shape, start, depth, heart line and sun/fate presence vary or are wrong across angles (spurious sun line, heart never found).
+- Change: on-phone mode now auto-fills only life.len and head.len, draws only life + head (labelled approximate). Everything else left to the user or the AI button. Classical CV is not robust enough for more; real fix = AI read.
+- Test photos in scratchpad: real1.jpg, p2..p5.jpg (all 2576x1158, rotate CCW before use). Boxes: real1 .20 .43 .90 .775; p2 .38 .50 .93 .77; p3 .17 .50 .87 .82; p4 .32 .48 .90 .80; p5 .30 .48 .90 .80.

@@ -110,7 +110,7 @@ head=f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="
 reg="\n<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>\n</body></html>"
 art=art.replace('</body></html>','')
 open('dist/pwa/index.html','w').write(head+art+reg)
-V='4.8.0'
+V='4.8.1'
 open('dist/pwa/sw.js','w').write(f'''const VERSION='{V}',CACHE='taara-'+VERSION;
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>{{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))}});

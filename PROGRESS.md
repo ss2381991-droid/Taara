@@ -63,3 +63,8 @@ Plan: new src/jyotish2.js (engine: shadbala, ashtakoota, timing) + src/features3
 - src/palmcv.js: skin segmentation, PCA straighten + finger-side flip, finger-web based palm box, thumb-side detection, Hessian ridge map with noise-relative (median) normalisation, minimum-cost path tracing per line inside template corridors, end extension, features (len/depth/curve/slope/start/end/fate,sun,mercury presence/marriage count) -> fills the guided answers. Gives low confidence (fills nothing) if the main lines are not clear.
 - Tested ONLY on synthetic palms (strong/weak contrast, mirrored, rotated 22deg, no-lines): correct features, no false lines on lineless image. NOT validated on real palm photos. Marks (breaks/islands/forks), hand shape and mounts are not detected: user answers those.
 - UI: primary "Analyse photo on this phone (no key)" + secondary AI button. Test: pcv.js (harness), pw10.js (app flow en/hi).
+
+## 19 Dec: v4.8.0 Palm photo analysis now semi-automatic (user box)
+- Real photo from the user showed auto skin-segmentation fails on skin-coloured backgrounds (orange tiles). Replaced the UI flow: rotate photo (fingers up), choose thumb side, drag a box on the palm (finger-web line to wrist crease, palm edges), then palmAnalyseBox() runs ridge tracing inside the box (no segmentation). Corridors/windows retuned on this real palm (life line wide arc; head before heart; dark sleeve pixels masked).
+- Result on the user's photo: life line (mid/lower part) and head line found; heart line (faint arch near finger bases) not found, so left for the user; marriage not auto-detected. Only ONE real photo tested. Synthetic regression OK (pcv.js). Harness: pcvbox.js real1.jpg x0 y0 x1 y1 L.
+- pw11.js = in-app flow with the real photo.

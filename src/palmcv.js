@@ -62,11 +62,13 @@ function palmAnalyse(src,hand){
  // thumb side by overhang
  let oL=0,oR=0,rows=0;for(let y=Math.round(y0+.3*Hp);y<Math.min(H,Math.round(y0+.75*Hp));y++){const r=pcvRuns(m,W,y,2);if(!r.length)continue;rows++;oL+=Math.max(0,xl-r[0][0]);oR+=Math.max(0,r[r.length-1][1]-xr)}
  let thumb=oL>oR*1.2&&oL>.04*Wp*rows?'L':oR>oL*1.2&&oR>.04*Wp*rows?'R':null,thumbGuess=false;if(!thumb){thumb=hand==='left'?'L':'R';thumbGuess=true}
+ const r=pcvLines(st,W,H,m,xl,xr,y0,Hp,thumb,Wp);return {ok:true,dbg:{W,H,yg,y1,xl,xr,Wp,Hp,oL,oR,rows},canvas:cv,W,H,F:r.F,found:r.found,paths:r.paths,thumb,thumbGuess,fallback,out:r.out,conf:r.conf==='good'&&!fallback&&!thumbGuess?'good':r.found>=2?'fair':'low'}}
+function pcvLines(st,W,H,m,xl,xr,y0,Hp,thumb,Wp){
  const toU=x=>thumb==='L'?(x-xl)/Wp:(xr-x)/Wp,toX=u=>thumb==='L'?xl+u*Wp:xr-u*Wp,toV=y=>(y-y0)/Hp,toY=v=>y0+v*Hp;
  // ridge map
  const gch=new Float32Array(W*H);for(let i=0;i<W*H;i++)gch[i]=st.d[4*i+1];
  const bl=pcvGauss(gch,W,H,Math.max(6,Wp/25)),fl=new Float32Array(W*H);for(let i=0;i<W*H;i++)fl[i]=gch[i]/(bl[i]+8);
- const r1=pcvRidge(fl,W,H,1.3),r2=pcvRidge(fl,W,H,2.1),inner=pcvMorph(m,W,H,Math.max(5,Math.round(.03*W)),0),R=new Float32Array(W*H),vals=[];
+ const r1=pcvRidge(fl,W,H,1.3),r2=pcvRidge(fl,W,H,2.1),inner=pcvMorph(pcvBright(m,st.d,W,H),W,H,Math.max(5,Math.round(.03*W)),0),R=new Float32Array(W*H),vals=[];
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,u=toU(x),v=toV(y);if(!inner[i]||u<-.1||u>1.1||v<0||v>1.05)continue;R[i]=Math.max(r1[i],r2[i]*1.2);vals.push(R[i])}
  if(vals.length<500)return fail('geometry');vals.sort((a,b)=>a-b);const med=(vals[Math.floor(vals.length*.5)]||0)+1e-4;const Z=new Float32Array(W*H);for(let i=0;i<W*H;i++){const z=R[i]/med;Z[i]=z;R[i]=Math.max(0,Math.min(1,(z-3)/12))}
  // trace by minimum-cost path
@@ -82,7 +84,7 @@ function palmAnalyse(src,hand){
 
  function extend(path){if(path.length<10)return path;let p=path[path.length-1],q=path[path.length-9],dx=p[0]-q[0],dy=p[1]-q[1],n=Math.hypot(dx,dy)||1;dx/=n;dy/=n;const o=path.slice();let gap=0;
   for(let it=0;it<140;it++){let best=-1,bx=0,by=0;for(let a=-36;a<=36;a+=12){const r=a*Math.PI/180,cx=dx*Math.cos(r)-dy*Math.sin(r),cy=dx*Math.sin(r)+dy*Math.cos(r),x=p[0]+2*cx,y=p[1]+2*cy,xi=Math.round(x),yi=Math.round(y);if(xi<1||yi<1||xi>=W-1||yi>=H-1)continue;const sc=R[yi*W+xi]-Math.abs(a)/400;if(sc>best){best=sc;bx=cx;by=cy}}
-   if(best<0)break;const x=p[0]+2*bx,y=p[1]+2*by;if(best<.12){if(++gap>4)break}else gap=0;
+   if(best<0)break;const x=p[0]+2*bx,y=p[1]+2*by;if(best<.08){if(++gap>6)break}else gap=0;
    dx=.7*dx+.3*bx;dy=.7*dy+.3*by;n=Math.hypot(dx,dy)||1;dx/=n;dy/=n;p=[x,y];o.push(p)}
   return o}
  const used=new Uint8Array(W*H);
@@ -92,14 +94,14 @@ function palmAnalyse(src,hand){
   while(a<b&&avg(a)<thr)a++;while(b>a&&avg(b)<thr)b--;return path.slice(a,b+1)}
  function boost(path){for(const p of path){for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const x=Math.round(p[0])-bx0+dx,y=Math.round(p[1])-by0+dy;if(x>=0&&y>=0&&x<gw&&y<gh)cost[y*gw+x]*=3}}}
 
- const COR={life:[[[.15,.05],[.2,.3],[.27,.55],[.27,.8],[.3,1]],.12],head:[[[.12,.2],[.4,.3],[.7,.42],[.98,.5]],.14],heart:[[[1,.1],[.75,.06],[.45,.05],[.2,.08]],.09],fate:[[[.5,1],[.5,.5],[.5,.1]],.1],sun:[[[.72,.8],[.72,.5],[.72,.15]],.08],mercury:[[[.4,1],[.65,.65],[.95,.3]],.09]};
+ const COR={life:[[[.3,.28],[.5,.45],[.6,.62],[.6,.78],[.45,.9],[.3,.96]],.2],head:[[[.3,.27],[.6,.33],[1,.43]],.16],heart:[[[1,.17],[.75,.08],[.5,.02]],.09],fate:[[[.5,1],[.5,.6],[.5,.3]],.1],sun:[[[.72,.8],[.72,.5],[.72,.3]],.08],mercury:[[[.4,1],[.7,.75],[.95,.5]],.09]};
  const segD=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)};
  function corCost(id){const [pl,hw]=COR[id],c=new Float32Array(gw*gh);for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const q=y*gw+x,uv=[toU(x+bx0),toV(y+by0)];let d=9;for(let i=0;i<pl.length-1;i++)d=Math.min(d,segD(uv,pl[i],pl[i+1]));c[q]=cost[q]*(1+6*Math.max(0,d-hw)/hw)}return c}
  function markUsed(path){for(const p of path)for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const x=Math.round(p[0])+dx,y=Math.round(p[1])+dy;if(x>=0&&y>=0&&x<W&&y<H)used[y*W+x]=1}}
- const SPEC={life:[[.05,.55,0,.22],[.05,.6,.85,1]],heart:[[.85,1.05,0,.3],[0,.5,0,.35]],head:[[.05,.5,.12,.45],[.8,1.05,.25,.8]],fate:[[.3,.7,.88,1],[.3,.7,.08,.4]],mercury:[[.25,.6,.85,1],[.75,1,.2,.5]],sun:[[.55,.85,.55,.85],[.55,.85,.1,.3]]};
+ const SPEC={life:[[.15,.55,.15,.4],[.15,.6,.88,1.02]],heart:[[.9,1.08,.03,.2],[.3,.55,-.02,.12]],head:[[.05,.35,.15,.42],[.95,1.08,.28,.68]],fate:[[.3,.7,.85,1.02],[.3,.7,.3,.55]],mercury:[[.25,.6,.85,1.02],[.8,1.05,.4,.75]],sun:[[.55,.85,.6,.85],[.55,.85,.3,.5]]};
  const out={},uvOf=p=>[toU(p[0]),toV(p[1])];
- for(const id of ['life','heart','head','fate','mercury','sun']){
-const raw=trace(SPEC[id][0],SPEC[id][1],corCost(id));if(!raw||raw.length<8){out[id]={present:false,cov:0,mean:0};continue}
+ for(const id of ['life','head','heart','fate','mercury','sun']){
+const raw=trace(SPEC[id][0],SPEC[id][1],corCost(id));if(!raw||raw.length<8){out[id]={present:false,cov:0,mean:0};continue}out[id+'_raw']={uv0:uvOf(raw[0]),uv1:uvOf(raw[raw.length-1]),n:raw.length};
   const s0=sm(raw,3),s=extend(extend(s0).reverse()).reverse(),t=trim(s,id==='life'||id==='head'||id==='heart'?.08:.15);
   if(t.length<8){out[id]={present:false,cov:0,mean:0,path:s};continue}
   const zs=t.map(p=>Z[Math.round(p[1])*W+Math.round(p[0])]||0),zmean=zs.reduce((a,b)=>a+b,0)/zs.length,rs=t.map(rAt),mean=rs.reduce((a,b)=>a+b,0)/rs.length,cov=rs.filter(x=>x>.25).length/rs.length,uv=t.map(uvOf);
@@ -111,7 +113,7 @@ const raw=trace(SPEC[id][0],SPEC[id][1],corCost(id));if(!raw||raw.length<8){out[
  for(let j=1;j<prof.length-1;j++)if(prof[j][1]>.4&&prof[j][1]>=prof[j-1][1]&&prof[j][1]>=prof[j+1][1]&&Math.abs(prof[j][0]-heartStartV)>.05&&(!peaks.length||prof[j][0]-peaks[peaks.length-1][0]>.035))peaks.push(prof[j]);
  out.marriage={peaks,count:peaks.length,mean:peaks.length?peaks.reduce((a,b)=>a+b[1],0)/peaks.length:0};
  // features
- const F={},dep=(m,l)=>l.zmean>=40?'deep':l.zmean<14?'faint':'medium',ok=l=>l&&l.path&&l.uv&&l.cov>=.5&&l.mean>=.2;
+ const F={},dep=(m,l)=>l.zmean>=40?'deep':l.zmean<14?'faint':'medium',ok=l=>l&&l.path&&l.uv&&l.cov>=.6&&l.mean>=.2&&l.zmean>=8;
  const L=out.life,Hd=out.head,Ht=out.heart;
  if(ok(L)){const e=L.uv[L.uv.length-1][1];F['life.len']=e>=.85?'long':e>=.65?'medium':'short';F['life.dep']=dep(0,L);
   const a=L.uv[0],b=L.uv[L.uv.length-1];let bulge=0;for(const p of L.uv){const t=(p[1]-a[1])/((b[1]-a[1])||1),cu=a[0]+t*(b[0]-a[0]);bulge=Math.max(bulge,p[0]-cu)}F['life.curve']=bulge>.2?'wide':'close'}
@@ -126,5 +128,20 @@ const raw=trace(SPEC[id][0],SPEC[id][1],corCost(id));if(!raw||raw.length<8){out[
  if(out.marriage.count)F['marriage.dep']=out.marriage.mean>=.6?'deep':'faint';
  const found=['life','head','heart'].filter(id=>ok(out[id])).length;
  const paths={};for(const id of ['life','head','heart','fate','sun','mercury']){const l=out[id];if(l&&l.path&&(F[id+'.pres']!=='absent'||['life','head','heart'].includes(id))&&(id==='fate'||id==='sun'||id==='mercury'?F[id+'.pres']!=='absent':ok(l)))paths[id]=[l.path.filter((_,i)=>i%Math.max(1,Math.round(l.path.length/14))===0||i===l.path.length-1).map(p=>[p[0]/W,p[1]/H])]}
- paths.marriage=out.marriage.peaks.map(p=>{const y=toY(p[0])/H;return [[toX(.84)/W,y],[toX(1.0)/W,y]]});
- return {ok:true,dbg:{W,H,yg,y1,xl,xr,Wp,Hp,oL,oR,rows},canvas:cv,W,H,F,found,paths,thumb,thumbGuess,fallback,out,conf:found>=3&&!fallback&&!thumbGuess?'good':found>=2?'fair':'low'}}
+ 
+ return {F,found,paths,out,H,W,conf:found>=3?'good':found>=1?'fair':'low'}}
+
+// Manual-box mode: the user straightens the photo and marks the palm; no skin segmentation needed.
+// box = {x0,y0,x1,y1} as fractions of the canvas; thumb = 'L'|'R' (side of the box where the thumb is, as seen in the canvas)
+function palmAnalyseBox(src,box,thumb){
+ const sw=src.width,sh=src.height,bw=(box.x1-box.x0)*sw,bh=(box.y1-box.y0)*sh;if(bw<40||bh<40)return {ok:false,code:'small'};
+ const k=Math.min(1.5,440/bw),pad=.12,px=bw*pad,py=bh*pad,sx0=Math.max(0,box.x0*sw-px),sy0=Math.max(0,box.y0*sh-py),sx1=Math.min(sw,box.x1*sw+px),sy1=Math.min(sh,box.y1*sh+py);
+ const W=Math.round((sx1-sx0)*k),H=Math.round((sy1-sy0)*k),cv=pcvCanvas(W,H);cv.getContext('2d').drawImage(src,sx0,sy0,sx1-sx0,sy1-sy0,0,0,W,H);
+ const d=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data,m=new Uint8Array(W*H).fill(1);
+ const xl=(box.x0*sw-sx0)*k,xr=(box.x1*sw-sx0)*k,y0=(box.y0*sh-sy0)*k,Hp=(box.y1*sh-box.y0*sh)*k,Wp=xr-xl;
+ const r=pcvLines({d},W,H,m,xl,xr,y0,Hp,thumb,Wp);
+ // map normalised crop coordinates back to the source canvas
+ const mp=([x,y])=>[(sx0+x*W/k)/sw,(sy0+y*H/k)/sh],paths={};for(const id in r.paths)paths[id]=r.paths[id].map(pl=>pl.map(mp));
+ return {ok:true,F:r.F,found:r.found,paths,conf:r.conf,out:r.out,boxOk:true}}
+
+function pcvBright(m,d,W,H){const lum=new Float32Array(W*H),v=[];for(let i=0;i<W*H;i++){lum[i]=.299*d[4*i]+.587*d[4*i+1]+.114*d[4*i+2];if(m[i])v.push(lum[i])}v.sort((a,b)=>a-b);const med=v[Math.floor(v.length/2)]||128,o=new Uint8Array(W*H);for(let i=0;i<W*H;i++)o[i]=m[i]&&lum[i]>=.55*med?1:0;return o}

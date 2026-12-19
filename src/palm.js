@@ -1,7 +1,7 @@
 // ---------- Palm reading: photo from camera or gallery, AI traces each line, overlay + detailed reading ----------
 Object.assign(STR.en,{navPalm:'Palm reading'});Object.assign(STR.hi,{navPalm:'हस्तरेखा'});
 let visionComplete=null;
-const PALM={hand:store.get('taara:hand')||'right',img:null,res:null,sel:null,busy:false,err:'',ans:store.get('taara:palmans')||{},show:false,qa:[],qbusy:false,qerr:'',qtext:'',aiFilled:false,autoFilled:false,autoKeys:[],auto:''};
+const PALM={hand:store.get('taara:hand')||'right',img:null,res:null,sel:null,busy:false,err:'',ans:store.get('taara:palmans')||{},show:false,qa:[],qbusy:false,qerr:'',qtext:'',aiFilled:false,autoFilled:false,autoKeys:[],auto:'',box:null,marking:false,thumb:null};
 const PL_LINES=[
  {id:'life',c:'#e8590c',n:['Life line','जीवन रेखा'],w:['Vitality, energy and the big changes in life. Its length does not show how long a person lives.','जीवन शक्ति, ऊर्जा और जीवन के बड़े बदलाव। इसकी लंबाई उम्र नहीं बताती।']},
  {id:'head',c:'#1c7ed6',n:['Head line','मस्तिष्क रेखा'],w:['Way of thinking: logic, imagination, focus and how you learn.','सोचने का ढंग: तर्क, कल्पना, एकाग्रता और सीखने का तरीका।']},
@@ -29,6 +29,7 @@ function palmPrep(file){return new Promise((ok,no)=>{const u=URL.createObjectURL
 function palmDraw(cv,P,sel){
  const W=Math.min(cv.parentElement.clientWidth||360,560),H=Math.round(W*P.img.h/P.img.w);cv.width=W*2;cv.height=H*2;cv.style.width=W+'px';cv.style.height=H+'px';
  const g=cv.getContext('2d');g.scale(2,2);g.drawImage(P.img.im,0,0,W,H);
+ if(P.box){g.save();g.setLineDash([7,5]);g.lineWidth=2.5;g.strokeStyle='#37d67a';g.strokeRect(P.box.x0*W,P.box.y0*H,(P.box.x1-P.box.x0)*W,(P.box.y1-P.box.y0)*H);g.restore()}
  if(!P.res)return;
  let n=0;
  for(const l of PL_LINES){n++;const r=(P.res.lines||[]).find(x=>x.id===l.id);if(!r||!r.visible||!Array.isArray(r.paths))continue;
@@ -65,20 +66,23 @@ function palmPrefill(res){const a=PALM.ans;
  for(const m of res.mounts||[])if(PR_MOUNT[m.id]&&['high','normal','low'].includes(m.prominence))a['m.'+m.id]=m.prominence;
  store.set('taara:palmans',a);PALM.aiFilled=true;PALM.autoFilled=false;PALM.autoKeys=[];PALM.show=true}
 
+function palmRotate(dir){const s=PALM.img.im,c=document.createElement('canvas');c.width=s.height;c.height=s.width;const g=c.getContext('2d');if(dir<0){g.translate(0,c.height);g.rotate(-Math.PI/2)}else{g.translate(c.width,0);g.rotate(Math.PI/2)}g.drawImage(s,0,0);PALM.img={url:c.toDataURL('image/jpeg',.85),w:c.width,h:c.height,im:c};PALM.box=null;PALM.res=null;paintPalm()}
 function palmLocal(){
  if(!PALM.img||PALM.busy)return;
- PALM.busy=true;PALM.err='';PALM.auto='';paintPalm();
+ const bx=PALM.box;
+ if(!bx||bx.x1-bx.x0<.12||bx.y1-bx.y0<.1){PALM.err=B('First draw a box around your palm on the photo (tap "Draw the palm box", then drag).','पहले फ़ोटो पर अपनी हथेली के चारों ओर एक बॉक्स बनाएँ ("हथेली का बॉक्स बनाएँ" दबाकर खींचें)।');paintPalm();return}
+ PALM.busy=true;PALM.err='';PALM.auto='';PALM.marking=false;paintPalm();
  setTimeout(()=>{
-  let a=null;try{a=palmAnalyse(PALM.img.im,PALM.hand)}catch(e){a={ok:false,code:'error'}}
+  let a=null;try{a=palmAnalyseBox(PALM.img.im,bx,PALM.thumb||(PALM.hand==='left'?'L':'R'))}catch(e){a={ok:false,code:'error'}}
   PALM.busy=false;
-  if(!a.ok){PALM.err=a.code==='nopalm'?B('Could not find a palm in this photo. Use a plain, light background with even daylight, fingers spread, and fill the frame with your hand.','इस फ़ोटो में हथेली नहीं मिली। सादी, हल्की पृष्ठभूमि और बराबर दिन की रोशनी में, उँगलियाँ फैलाकर और पूरा हाथ फ़्रेम में रखकर फ़ोटो लें।'):B('The palm shape could not be worked out. Keep the fingers spread, the palm facing the camera and the wrist in the frame, then try again.','हथेली का आकार समझ नहीं आया। उँगलियाँ फैलाएँ, हथेली कैमरे की ओर रखें और कलाई फ़्रेम में रखें, फिर कोशिश करें।');paintPalm();return}
-  const cv=a.canvas;PALM.img={url:cv.toDataURL('image/jpeg',.85),w:cv.width,h:cv.height,im:cv};
+  if(!a.ok){PALM.err=B('The box is too small or could not be read. Draw it around the whole palm and try again.','बॉक्स बहुत छोटा है या पढ़ा नहीं जा सका। पूरी हथेली के चारों ओर बनाकर फिर कोशिश करें।');paintPalm();return}
   PALM.res={offline:true,photo:{ok:true},lines:PL_LINES.map(l=>({id:l.id,visible:!!a.paths[l.id],paths:a.paths[l.id]||[]}))};PALM.sel=null;
   for(const k of PALM.autoKeys)delete PALM.ans[k];PALM.autoKeys=[];PALM.aiFilled=false;
-  if(a.conf==='low'){PALM.autoFilled=false;PALM.auto=B('The main lines could not be found clearly in this photo, so nothing was filled in. Try a sharper, evenly lit photo, or answer the questions yourself below.','इस फ़ोटो में मुख्य रेखाएँ साफ़ नहीं मिलीं, इसलिए कुछ नहीं भरा गया। ज़्यादा साफ़, बराबर रोशनी वाली फ़ोटो लें या नीचे ख़ुद जवाब चुनें।')}
-  else{let n=0;for(const [k,v] of Object.entries(a.F)){const [ln,q]=k.split('.');if(palmOpt(ln,q,v)&&!PALM.ans[k]){PALM.ans[k]=v;PALM.autoKeys.push(k);n++}}
+  if(a.found<1){PALM.autoFilled=false;PALM.auto=B('The main lines could not be found clearly inside the box, so nothing was filled in. Check that the box covers the palm and the photo is sharp and evenly lit, or answer the questions yourself below.','बॉक्स के अंदर मुख्य रेखाएँ साफ़ नहीं मिलीं, इसलिए कुछ नहीं भरा गया। देखें कि बॉक्स हथेली को ढकता है और फ़ोटो साफ़ व बराबर रोशनी वाली है, या नीचे ख़ुद जवाब चुनें।')}
+  else{let n=0;for(const [k,v] of Object.entries(a.F)){const [ln,q]=k.split('.');if(ln==='marriage')continue;if((ln==='fate'||ln==='sun'||ln==='mercury')&&a.found<2)continue;if(palmOpt(ln,q,v)&&!PALM.ans[k]){PALM.ans[k]=v;PALM.autoKeys.push(k);n++}}
    store.set('taara:palmans',PALM.ans);PALM.autoFilled=n>0;PALM.show=n>0;
-   PALM.auto=B('Found the lines on your phone and filled in '+n+' answers. This is an estimate from image processing, so check the drawn lines against your palm and correct any answer that looks wrong.','आपके फ़ोन पर रेखाएँ मिलीं और '+n+' जवाब भरे गए। यह इमेज प्रोसेसिंग का अनुमान है, इसलिए खींची गई रेखाओं को अपनी हथेली से मिलाएँ और जो जवाब ग़लत लगे उसे बदलें।')+(a.thumbGuess?B(' The thumb side could not be seen, so your hand choice was used.',' अंगूठे की तरफ़ दिखी नहीं, इसलिए आपका चुना हाथ इस्तेमाल हुआ।'):'')+(a.fallback?B(' The gaps between your fingers were not clear, so the palm area is a rough guess: spread your fingers for a better result.',' उँगलियों के बीच की जगह साफ़ नहीं थी, इसलिए हथेली का क्षेत्र मोटा अंदाज़ा है: बेहतर नतीजे के लिए उँगलियाँ फैलाएँ।'):'')}
+   const names=['life','head','heart'].filter(id=>a.paths[id]).map(id=>PL_LINES.find(l=>l.id===id).n[LANG==='hi'?1:0]).join(', ');
+   PALM.auto=B('Found on your phone: '+(names||'no main line')+'. Filled in '+n+' answers from them. This is an estimate from image processing: check each drawn line against your palm and correct anything that looks wrong. Lines it could not find are left for you to answer.','आपके फ़ोन पर मिलीं: '+(names||'कोई मुख्य रेखा नहीं')+'। इनसे '+n+' जवाब भरे गए। यह इमेज प्रोसेसिंग का अनुमान है: खींची गई हर रेखा को अपनी हथेली से मिलाएँ और जो ग़लत लगे उसे बदलें। जो रेखाएँ नहीं मिलीं उनके जवाब आप ख़ुद चुनें।')}
   paintPalm()},40)}
 async function palmRun(){
  if(!PALM.img||PALM.busy)return;
@@ -167,12 +171,19 @@ function paintPalm(){
   i.onchange=async()=>{const f=i.files&&i.files[0];if(!f)return;try{PALM.img=await palmPrep(f);PALM.res=null;PALM.err='';PALM.sel=null;paintPalm()}catch(e){PALM.err=B('This file could not be opened as a photo.','यह फ़ाइल फ़ोटो के रूप में नहीं खुल सकी।');paintPalm()}};return i};
  const cam=mkIn(true),gal=mkIn(false);
  const br=el('div',null,'row');br.append(button(B('Take a photo','कैमरे से फ़ोटो लें'),()=>cam.click()),button(B('Choose from gallery','गैलरी से चुनें'),()=>gal.click()),cam,gal);c1.append(br);
+
  const cvBox=el('div',null,'palmcv');c1.append(cvBox);
- if(PALM.img){const cv=document.createElement('canvas');cv.setAttribute('role','img');cv.setAttribute('aria-label',B('Your palm photo','आपकी हथेली की फ़ोटो'));cvBox.append(cv);requestAnimationFrame(()=>palmDraw(cv,PALM,PALM.sel));
-  c1.append(el('p',B('Use the photo to compare with the questions below, or let the AI read it (needs your Anthropic key). The photo is sent to Anthropic only if you press the AI button, and it is never saved.','नीचे के सवालों से मिलान के लिए फ़ोटो देखें, या AI से पढ़वाएँ (आपकी Anthropic कुंजी चाहिए)। फ़ोटो केवल AI बटन दबाने पर Anthropic को भेजी जाती है और कभी सहेजी नहीं जाती।'),'muted'));
+ if(PALM.img){const cv=document.createElement('canvas');cv.setAttribute('role','img');cv.setAttribute('aria-label',B('Your palm photo','आपकी हथेली की फ़ोटो'));cv.style.touchAction=PALM.marking?'none':'auto';cvBox.append(cv);requestAnimationFrame(()=>palmDraw(cv,PALM,PALM.sel));
+  let drag=null;const pt=e=>{const r=cv.getBoundingClientRect();return [Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]};
+  cv.onpointerdown=e=>{if(!PALM.marking)return;drag=pt(e);cv.setPointerCapture(e.pointerId);e.preventDefault()};
+  cv.onpointermove=e=>{if(!drag)return;const q=pt(e);PALM.box={x0:Math.min(drag[0],q[0]),y0:Math.min(drag[1],q[1]),x1:Math.max(drag[0],q[0]),y1:Math.max(drag[1],q[1])};PALM.res=null;palmDraw(cv,PALM,null)};
+  cv.onpointerup=()=>{drag=null};
+  const tr=el('div',null,'row');tr.append(button(B('Rotate ↺','घुमाएँ ↺'),()=>palmRotate(-1)),button(B('Rotate ↻','घुमाएँ ↻'),()=>palmRotate(1)),button(PALM.marking?B('Done drawing','बॉक्स पूरा हुआ'):B('Draw the palm box','हथेली का बॉक्स बनाएँ'),()=>{PALM.marking=!PALM.marking;paintPalm()},PALM.marking));c1.append(tr);
+  const th=PALM.thumb||(PALM.hand==='left'?'L':'R'),tt=el('div',null,'row');tt.append(button(B('Thumb on the left','अंगूठा बाईं ओर'),()=>{PALM.thumb='L';paintPalm()},th==='L'),button(B('Thumb on the right','अंगूठा दाईं ओर'),()=>{PALM.thumb='R';paintPalm()},th==='R'));c1.append(tt);
+  c1.append(el('p',B('For on-phone analysis: 1) rotate the photo until the fingers point up, 2) choose which side your thumb is on, 3) tap Draw the palm box and drag a box on the photo: top edge along the line where the fingers meet the palm, bottom edge at the wrist crease, left and right edges at the sides of the palm (not including the thumb). Then press Analyse.','फ़ोन पर जाँच के लिए: 1) फ़ोटो घुमाएँ ताकि उँगलियाँ ऊपर हों, 2) चुनें कि अंगूठा किस तरफ़ है, 3) "हथेली का बॉक्स बनाएँ" दबाकर फ़ोटो पर बॉक्स खींचें: ऊपर का किनारा उस रेखा पर जहाँ उँगलियाँ हथेली से मिलती हैं, नीचे का किनारा कलाई की रेखा पर, और दाएँ-बाएँ किनारे हथेली के दोनों तरफ़ (अंगूठे को छोड़कर)। फिर "जाँचें" दबाएँ।'),'muted'));
+  c1.append(el('p',B('The photo is sent to Anthropic only if you press the AI button, and it is never saved.','फ़ोटो केवल AI बटन दबाने पर Anthropic को भेजी जाती है और कभी सहेजी नहीं जाती।'),'muted'));
   const ar=el('div',null,'row');const lo=button(PALM.busy?B('Working…','काम चल रहा है…'):B('Analyse photo on this phone (no key)','इसी फ़ोन पर फ़ोटो जाँचें (कुंजी नहीं चाहिए)'),palmLocal);lo.classList.add('primary');lo.disabled=PALM.busy;const go=button(B('Let AI read it instead (more accurate)','इसके बदले AI से पढ़वाएँ (ज़्यादा सटीक)'),palmRun);go.disabled=PALM.busy;ar.append(lo,go);c1.append(ar);
-  c1.append(el('p',B('On-phone analysis straightens the photo, finds the palm, traces the main lines and fills in the answers below. It is experimental and needs spread fingers, even light and a plain background. The AI option is usually more accurate.','फ़ोन पर जाँच फ़ोटो सीधी करती है, हथेली ढूँढती है, मुख्य रेखाएँ खींचती है और नीचे के जवाब भरती है। यह प्रयोगात्मक है और इसके लिए उँगलियाँ फैली हों, रोशनी बराबर हो और पृष्ठभूमि सादी हो। AI विकल्प आमतौर पर ज़्यादा सटीक होता है।'),'muted'))}
- if(PALM.auto){const p=el('p',PALM.auto,'note');c1.append(p)}
+  if(PALM.auto){c1.append(el('p',PALM.auto,'note'))}}
  if(PALM.err){const p=el('p',PALM.err,'note');p.setAttribute('role','alert');c1.append(p)}
  v.append(c1);
  // 2 describe
